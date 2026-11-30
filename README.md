@@ -7,13 +7,13 @@
 
 <!-- badges: end -->
 
-**QUASAR** (*Quantifying Uncertainty in cell-type Abundance from
-Subsampled Aggregated Replicates*) is an R package for cell-type
-deconvolution of bulk transcriptomics data. Beyond point estimates,
-QUASAR is designed to report **confidence and prediction intervals** by
-separating *epistemic* uncertainty (model and training-target
-uncertainty) from *aleatoric* uncertainty (irreducible variability
-around a predicted composition).
+**QUASAR** (*Quantifying Uncertainty in cell-type Abundance estimates
+with Source-target Adaptation and Resampling*) is an R package for
+cell-type deconvolution of bulk transcriptomics data. Beyond point
+estimates, QUASAR is designed to report **confidence and prediction
+intervals** by separating *epistemic* uncertainty (model and
+training-target uncertainty) from *aleatoric* uncertainty (irreducible
+variability around a predicted composition).
 
 The package additionally provides **native R implementations of four
 deep-learning deconvolution methods** — Scaden, TAPE, DISSECT, and
@@ -41,7 +41,8 @@ Center Göttingen, Germany
 Ruff is also responsible for the design and implementation of QUASAR and
 for the native R ports of Scaden, TAPE, DISSECT, and OmicsTweezer.
 
-**Corresponding author:** Klaus Jung (<klaus.jung@tiho-hannover.de>)
+**Corresponding authors:** Sergej Ruff (<sergej.ruff@tiho-hannover.de>);
+Klaus Jung (<klaus.jung@tiho-hannover.de>)
 
 ## Installation
 

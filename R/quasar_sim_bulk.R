@@ -19,8 +19,8 @@
 #' @param n_bulk_samples Integer number of pseudo-bulk samples to generate. If
 #'   \code{NULL} (default), \code{1000 * (number of cell types)} samples are
 #'   generated.
-#' @param cells_per_bulk Integer number of cells pooled into each pseudo-bulk
-#'   sample. Default \code{500}. Ignored when \code{mode = "spatial"}, where
+#' @param cells_per_bulk Integer target number of cells per pseudo-bulk
+#'   sample. Flooring cell-type allocations can reduce the realized total. Default \code{500}. Ignored when \code{mode = "spatial"}, where
 #'   the pool size is drawn per spot from
 #'   \code{cells_per_spot_range}.
 #' @param mode Character scalar selecting the simulation type. \code{"bulk"}
@@ -38,7 +38,8 @@
 #' @param spatial_background Numeric scalar giving the Dirichlet concentration
 #'   assigned to cell types that are \emph{not} selected for a spot when
 #'   \code{mode = "spatial"}. A small positive value leaves trace amounts
-#'   rather than exact zeros, which is what the reference implementation does.
+#'   rather than exact zeros in the drawn fractions; integer allocation can
+#'   still yield zero cells for these types.
 #'   Default \code{1e-6}.
 #' @param cell_type_column Name of the metadata column holding cell-type labels.
 #'   Default \code{"cell_type"}.
@@ -48,24 +49,28 @@
 #'   full cell-type pool otherwise). Default \code{NULL} (no patient structure).
 #' @param select_ct Optional character vector restricting which cell types are
 #'   used (and fixing their order in the output). Default \code{NULL} (all cell
-#'   types).
+#'   types, in order of first appearance). Each selected type should have
+#'   cells in the reference.
 #' @param dirich_alpha Concentration parameter of the symmetric Dirichlet used
 #'   to draw cell-type fractions. Smaller values give more skewed mixtures.
 #'   Default \code{1} (uniform over the simplex).
 #' @param seet Integer random seed (passed to \code{set.seed}) for
 #'   reproducibility. Default \code{1}.
-#' @param sparse Logical; if \code{TRUE}, randomly zero out a fraction of
-#'   cell-type entries before renormalisation, producing samples in which some
-#'   cell types are absent. Default \code{FALSE}.
-#' @param sparse_prob Probability that a given cell-type fraction is dropped
-#'   when \code{sparse = TRUE}. Default \code{0.5}.
+#' @param sparse Logical; if \code{TRUE} (default), redraw fractions for a
+#'   subset of bulk samples with low Dirichlet concentrations for randomly
+#'   selected cell types. Ignored in spatial mode and for a single cell type.
+#' @param sparse_prob Fraction of bulk samples selected for sparse mixtures
+#'   when \code{sparse = TRUE}. The number selected is
+#'   \code{as.integer(n_bulk_samples * sparse_prob)}. Must be between zero
+#'   and one; default \code{0.5}.
 #' @param rare Logical; if \code{TRUE}, force a random subset of cell-type
 #'   fractions to small values in \code{[0, 0.03]} before renormalisation, to
-#'   emulate rare populations. Default \code{FALSE}.
+#'   emulate rare populations. Default \code{FALSE}; ignored in spatial mode.
 #' @param rare_percentage Probability that a given cell-type fraction is made
 #'   rare when \code{rare = TRUE}. Default \code{0.4}.
 #' @param return_used_samples Logical; if \code{TRUE}, include the per-sample,
-#'   per-cell-type cell indices that were drawn. Default \code{FALSE}.
+#'   per-cell-type cell indices that were drawn. Indices refer to the aligned
+#'   and cell-type-filtered reference matrix. Default \code{FALSE}.
 #' @param return_patient_metadata Logical; if \code{TRUE} and
 #'   \code{patient_id_column} is set, include a data frame mapping each
 #'   pseudo-bulk to its source donor. Default \code{FALSE}.
@@ -78,7 +83,11 @@
 #'
 #' @details
 #' In \code{mode = "bulk"}, cell-type fractions are drawn from a symmetric
-#' Dirichlet, optionally modified by the \code{sparse}/\code{rare} masks,
+#' Dirichlet. With \code{sparse = TRUE}, a subset of samples is redrawn after
+#' setting the concentration of a uniformly drawn number of cell types (one
+#' through the number of cell types minus one) to \code{1e-6}. The remaining
+#' types retain \code{dirich_alpha}. Fractions are then optionally modified
+#' by the \code{rare} mask,
 #' renormalised per sample, and turned into integer cell counts by
 #' \code{floor(fraction * cells_per_bulk)} (each bulk is guaranteed at least one
 #' cell).
@@ -94,7 +103,9 @@
 #'
 #' In both modes cells are then sampled with replacement from the reference and
 #' summed, so the returned \code{ground_truth_proportions} reflect the
-#' *realized* allocations rather than the raw Dirichlet draws.
+#' \emph{realized} allocations rather than the raw Dirichlet draws. Flooring
+#' or rounding can change the total cell count from the requested or drawn
+#' pool size. Any empty allocation is assigned one cell.
 #'
 #'
 #' @return A named list containing:
@@ -104,8 +115,8 @@
 #'     \item{\code{ground_truth_proportions}}{\code{n_bulk_samples} \eqn{\times}
 #'       cell-types matrix of realized proportions (rows sum to 1).}
 #'     \item{\code{cells_per_sample}}{Integer vector giving the realized number
-#'       of cells pooled into each sample. Constant in bulk mode, variable in
-#'       spatial mode.}
+#'       of cells allocated to each sample after flooring or rounding and the
+#'       empty-allocation correction. Can vary in both modes.}
 #'     \item{\code{used_samples_by_ct}}{(if \code{return_used_samples}) list of
 #'       length \code{n_bulk_samples}, each a per-cell-type list of drawn cell
 #'       indices.}
@@ -114,15 +125,17 @@
 #'       \code{patient_id}.}
 #'     \item{\code{bulk_signature_profiles}}{(if \code{return_signature_matrix})
 #'       list of per-cell-type genes \eqn{\times} bulk mean-expression
-#'       matrices.}
+#'       matrices, with zero columns for samples lacking that cell type.}
 #'     \item{\code{global_signature_matrix}}{(if \code{return_signature_matrix})
-#'       genes \eqn{\times} cell-types matrix of mean signatures.}
+#'       genes \eqn{\times} cell-types matrix averaging each signature across
+#'       all samples, including zero columns for absent cell types.}
 #'     \item{\code{timing}}{list with \code{pseudobulk_seconds},
-#'       \code{signature_seconds}, and \code{total_seconds}.}
+#'       \code{signature_seconds}, and \code{total_seconds}. Signature time is
+#'       \code{NA} when signatures are not requested.}
 #'   }
 #'
 #' @examples
-#' 
+#'
 #' ## Tiny synthetic reference: 1000 genes, 3 cell types, 100 cells each
 #' set.seed(1)
 #' n_genes        <- 1000
@@ -142,13 +155,13 @@
 #'   row.names = colnames(counts)
 #' )
 #'
-#' ## Generate 50 pseudo-bulks of 100 cells each, with signatures
+#' ## Generate 50 pseudo-bulks targeting 100 cells each, with signatures
 #' res <- quasar_sim_bulk(
 #'   counts, meta,
 #'   n_bulk_samples          = 50,
 #'   cells_per_bulk          = 100,
 #'   return_signature_matrix = TRUE,
-#'   verbose                 = TRUE
+#'   verbose                 = FALSE
 #' )
 #'
 #' dim(res$bulk_expression_profiles)   # 1000 x 50
@@ -160,13 +173,13 @@
 #'   counts, meta,
 #'   n_bulk_samples = 200,
 #'   mode           = "spatial",
-#'   verbose        = TRUE
+#'   verbose        = FALSE
 #' )
 #'
 #' dim(spots$bulk_expression_profiles)  # 1000 x 200
-#' range(spots$cells_per_sample)        # within cells_per_spot_range
+#' range(spots$cells_per_sample)        # realized totals after rounding
 #' table(rowSums(spots$ground_truth_proportions > 0))
-#' 
+#'
 #'
 #' @importFrom MCMCpack rdirichlet
 #' @importFrom Matrix sparseMatrix Diagonal Matrix rowMeans
@@ -186,7 +199,7 @@ quasar_sim_bulk <- function(...,
                             select_ct = NULL,
                             dirich_alpha = 1,
                             seet = 1,
-                            sparse = FALSE,
+                            sparse = TRUE,
                             sparse_prob = 0.5,
                             rare = FALSE,
                             rare_percentage = 0.4,
@@ -225,10 +238,7 @@ quasar_sim_bulk <- function(...,
     }
   }
 
-  # --------------------------------------------------
-  # Yellow multi-line progress bar 
-  # --------------------------------------------------
-  .quasar_progress <- function(done, total, start_time, header, count_label,
+  quasar_sim_progress <- function(done, total, start_time, header, count_label,
                                first = FALSE, block_lines = 5L) {
     percent   <- if (total > 0) (done / total) * 100 else 100
     bar_width <- 30
@@ -241,7 +251,7 @@ quasar_sim_bulk <- function(...,
     rate    <- if (done > 0) elapsed / done else 0
     eta     <- rate * (total - done)
 
-    fmt_t <- function(s) {
+    quasar_format_mmss <- function(s) {
       if (!is.finite(s) || s < 0) return("--:--")
       s <- as.integer(round(s))
       sprintf("%02d:%02d", s %/% 60L, s %% 60L)
@@ -251,8 +261,8 @@ quasar_sim_bulk <- function(...,
       sprintf("\033[1m%s\033[0m\033[33m", header),
       sprintf("%s %6.2f%%", bar, percent),
       sprintf("%-14s: %d / %d", count_label, done, total),
-      sprintf("%-14s: %s", "Elapsed", fmt_t(elapsed)),
-      sprintf("%-14s: %s", "ETA", fmt_t(eta))
+      sprintf("%-14s: %s", "Elapsed", quasar_format_mmss(elapsed)),
+      sprintf("%-14s: %s", "ETA", quasar_format_mmss(eta))
     )
 
     colored  <- paste0("\033[33m", lines, "\033[0m")
@@ -270,9 +280,6 @@ quasar_sim_bulk <- function(...,
     cat("\033[33m", "-------------------------------", "\033[0m", "\n", sep = "")
   }
 
-  # --------------------------------------------------
-  # Load count matrix & metadata
-  # --------------------------------------------------
   if (length(args) == 1) {
     obj <- args[[1]]
     if (inherits(obj, "Seurat")) {
@@ -302,9 +309,6 @@ quasar_sim_bulk <- function(...,
   cell_types <- as.character(cell_metadata[[cell_type_column]])
   names(cell_types) <- colnames(count_matrix)
 
-  # --------------------------------------------------
-  # Restrict cell types
-  # --------------------------------------------------
   if (!is.null(select_ct)) {
     keep_idx <- which(cell_types %in% select_ct)
     if (!length(keep_idx))
@@ -342,7 +346,6 @@ quasar_sim_bulk <- function(...,
     n_bulk_samples <- length(celltype_levels) * 1000
   }
 
-  # Patient pools (optional)
   if (patient_mode) {
     pools_by_pat <- lapply(celltype_levels, function(ct) {
       idx <- celltype_indices[[ct]]
@@ -360,11 +363,10 @@ quasar_sim_bulk <- function(...,
     max_ct_per_spot <- min(celltypes_per_spot_range[2], n_celltypes)
     min_ct_per_spot <- min(celltypes_per_spot_range[1], max_ct_per_spot)
 
-    n_kept <- sample(
-      seq.int(min_ct_per_spot, max_ct_per_spot),
-      n_bulk_samples,
-      replace = TRUE
-    )
+    # sample.int-based draw: sample(x, ...) on a length-1 numeric x would draw
+    # from 1:x instead of returning x (e.g. when min == max).
+    ct_choices <- seq.int(min_ct_per_spot, max_ct_per_spot)
+    n_kept <- ct_choices[sample.int(length(ct_choices), n_bulk_samples, replace = TRUE)]
 
     frac_matrix <- matrix(0, nrow = n_celltypes, ncol = n_bulk_samples)
 
@@ -377,11 +379,10 @@ quasar_sim_bulk <- function(...,
     }
 
 
-    cells_per_sample_vec <- sample(
-      seq.int(cells_per_spot_range[1], cells_per_spot_range[2]),
-      n_bulk_samples,
-      replace = TRUE
-    )
+    cell_choices <- seq.int(cells_per_spot_range[1], cells_per_spot_range[2])
+    cells_per_sample_vec <- cell_choices[
+      sample.int(length(cell_choices), n_bulk_samples, replace = TRUE)
+    ]
 
     counts_per_ct_all <- round(
       sweep(frac_matrix, 2, cells_per_sample_vec, "*")
@@ -398,12 +399,19 @@ quasar_sim_bulk <- function(...,
     )
 
 
-    if (sparse) {
-      drop_mask <- matrix(
-        runif(length(frac_matrix)) < sparse_prob,
-        nrow = nrow(frac_matrix)
-      )
-      frac_matrix[drop_mask] <- 0
+    if (sparse && n_celltypes > 1L) {
+      if (!is.numeric(sparse_prob) || length(sparse_prob) != 1L ||
+          is.na(sparse_prob) || sparse_prob < 0 || sparse_prob > 1) {
+        stop("`sparse_prob` must be a single number in [0, 1]")
+      }
+      n_sparse <- as.integer(n_bulk_samples * sparse_prob)
+      sparse_idx <- sample(seq_len(n_bulk_samples), n_sparse)
+      for (i in sparse_idx) {
+        alpha_i <- rep(dirich_alpha, n_celltypes)
+        n_drop  <- sample.int(n_celltypes - 1L, 1L)
+        alpha_i[sample.int(n_celltypes, n_drop)] <- 1e-6
+        frac_matrix[, i] <- MCMCpack::rdirichlet(1, alpha_i)[1, ]
+      }
     }
 
     if (rare) {
@@ -439,7 +447,6 @@ quasar_sim_bulk <- function(...,
     }
   }
 
-  # Realized pool size per sample after rounding and the rescue above.
   cells_per_sample_vec <- colSums(counts_per_ct_all)
 
 
@@ -476,7 +483,7 @@ quasar_sim_bulk <- function(...,
   chunk_start <- 1L
 
   if (verbose) {
-    .quasar_progress(0L, N, start_time_pseudobulk,
+    quasar_sim_progress(0L, N, start_time_pseudobulk,
                      header = if (spatial_mode) "Creating spatial spots" else "Creating pseudo-bulks",
                      count_label = if (spatial_mode) "Spots" else "Samples",
                      first = TRUE)
@@ -515,7 +522,10 @@ quasar_sim_bulk <- function(...,
         next
       }
 
-      picks <- sample(pool, nct, replace = TRUE)
+      # Index into the pool: sample(pool, ...) on a length-1 pool (a donor with
+      # a single cell of this type) would draw from 1:pool, i.e. random cells
+      # of any type, while the ground truth still counts them as this type.
+      picks <- pool[sample.int(length(pool), nct, replace = TRUE)]
       picks_ct_list[[k]] <- picks
 
  
@@ -551,7 +561,7 @@ quasar_sim_bulk <- function(...,
       chunk_start <- i + 1L
 
       if (verbose) {
-        .quasar_progress(i, N, start_time_pseudobulk,
+        quasar_sim_progress(i, N, start_time_pseudobulk,
                          header = if (spatial_mode) "Creating spatial spots" else "Creating pseudo-bulks",
                          count_label = if (spatial_mode) "Spots" else "Samples")
       }
@@ -615,7 +625,7 @@ quasar_sim_bulk <- function(...,
     sig_update_every <- max(1L, floor(sig_total_steps / 100))
 
     if (verbose) {
-      .quasar_progress(0L, sig_total_steps, start_time_sig,
+      quasar_sim_progress(0L, sig_total_steps, start_time_sig,
                        header = "Building signature matrices",
                        count_label = "Steps", first = TRUE)
     }
@@ -631,14 +641,14 @@ quasar_sim_bulk <- function(...,
           dims = c(C, N)
         )
 
-        Xk_sum  <- count_matrix %*% Wk         # genes x bulk (sum with multiplicity)
-        Xk_mean <- Xk_sum %*% inv_n_list[[k]]  # genes x bulk (mean)
+        Xk_sum  <- count_matrix %*% Wk
+        Xk_mean <- Xk_sum %*% inv_n_list[[k]]
         sig_list[[k]] <- Xk_mean
       }
 
       sig_done <- sig_done + 1L
       if (verbose && (sig_done %% sig_update_every == 0L || sig_done == sig_total_steps)) {
-        .quasar_progress(sig_done, sig_total_steps, start_time_sig,
+        quasar_sim_progress(sig_done, sig_total_steps, start_time_sig,
                          header = "Building signature matrices",
                          count_label = "Steps")
       }
@@ -658,7 +668,7 @@ quasar_sim_bulk <- function(...,
 
       sig_done <- sig_done + 1L
       if (verbose && (sig_done %% sig_update_every == 0L || sig_done == sig_total_steps)) {
-        .quasar_progress(sig_done, sig_total_steps, start_time_sig,
+        quasar_sim_progress(sig_done, sig_total_steps, start_time_sig,
                          header = "Building signature matrices",
                          count_label = "Steps")
       }

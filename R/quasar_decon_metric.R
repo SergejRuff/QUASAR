@@ -6,7 +6,11 @@
 #'
 #' Both inputs must be numeric matrices or coercible to numeric matrices, with
 #' samples in rows and cell types in columns. Only the intersecting samples and
-#' cell types are retained for metric calculation.
+#' cell types are retained for metric calculation, in estimated-matrix order.
+#' Both matrices must have sample row names and cell-type column names. Use
+#' finite, nonnegative values and at least two shared samples. For finite
+#' Jensen-Shannon distances, each retained row and column must have a positive
+#' sum in both matrices; all-zero distributions yield undefined distances.
 #'
 #' @param estimated_proportions Numeric matrix or data.frame of estimated
 #'   cell-type proportions, with samples in rows and cell types in columns.
@@ -14,13 +18,18 @@
 #'   cell-type proportions, with samples in rows and cell types in columns.
 #' @param epsilon Numeric scalar. Small constant used to stabilize correlation
 #'   and divergence calculations for nearly constant vectors and zero entries.
+#'   Default is 1e-12.
 #'
-#' @return A named list with the following components:
+#' @return A named list with the following components. Each numeric vector
+#'   includes a final entry named \code{mean}, the arithmetic mean across cell
+#'   types (or across samples for \code{per_sample_jsd}). Missing or undefined
+#'   values are not removed when computing this mean.
 #' \describe{
 #'   \item{cell_type_rmse}{Named numeric vector of root mean squared error
 #'   (RMSE) for each cell type across samples.}
 #'   \item{cell_type_mad}{Named numeric vector of median absolute deviation
-#'   (MAD) of the cell-type-specific error vector across samples.}
+#'   (MAD) of the cell-type-specific absolute errors across samples, without
+#'   a consistency scaling factor.}
 #'   \item{cell_type_nmae}{Named numeric vector of normalized mean absolute
 #'   error (NMAE) for each cell type across samples.}
 #'   \item{mean_ground_truth_for_nmae}{Named numeric vector of mean ground-truth
@@ -49,15 +58,16 @@
 #' }
 #' where \eqn{n} is the number of shared samples.
 #'
-#' \strong{2. Median absolute deviation (MAD) of the error per cell type}
+#' \strong{2. Median absolute deviation (MAD) of absolute errors per cell type}
 #'
-#' For each cell type \eqn{c}, the error vector is first defined as
-#' \eqn{e_{ic} = \hat{p}_{ic} - p_{ic}}. The reported MAD is then:
+#' For each cell type \eqn{c}, the absolute error vector is first defined as
+#' \eqn{e_{ic} = |\hat{p}_{ic} - p_{ic}|}. The reported MAD is then:
 #' \deqn{
 #' \mathrm{MAD}_c = \mathrm{median}_i\left(\left|e_{ic} -
 #' \mathrm{median}_j(e_{jc})\right|\right)
 #' }
-#' This quantifies the spread of the cell-type-specific errors across samples.
+#' This quantifies the spread of absolute errors across samples, using a
+#' scaling factor of one.
 #'
 #' \strong{3. Normalized mean absolute error (NMAE) per cell type}
 #'
@@ -95,7 +105,8 @@
 #'
 #' If the estimated or true vector has near-zero standard deviation, random
 #' noise with standard deviation `epsilon` is added before correlation
-#' calculation to avoid undefined results for constant vectors.
+#' calculation. Set the random seed before calling the function for
+#' reproducible results when this perturbation is needed.
 #'
 #' \strong{6. Spearman correlation per cell type}
 #'
@@ -131,7 +142,8 @@
 #' \mathrm{KL}(P \parallel Q) = \sum_k P_k \log\left(\frac{P_k}{Q_k}\right)
 #' }
 #' with `epsilon` added internally to both \eqn{P} and \eqn{Q} for numerical
-#' stability.
+#' stability. Natural logarithms are used. This smoothing occurs after
+#' normalization and does not resolve an all-zero input distribution.
 #'
 #' The reported Jensen-Shannon distance is:
 #' \deqn{
@@ -160,16 +172,21 @@
 #' with \eqn{M_i = \frac{1}{2}(P_i^* + Q_i^*)}.
 #' @importFrom stats sd rnorm cor
 #' @examples
-#' \dontrun{
-#' metrics <- quasar_prop_metrics(
-#'   estimated_proportions = pred_mat,
-#'   ground_truth_proportions = truth_mat
+#' truth_mat <- rbind(
+#'   sample_1 = c(Tcell = 0.2, Bcell = 0.8),
+#'   sample_2 = c(Tcell = 0.5, Bcell = 0.5),
+#'   sample_3 = c(Tcell = 0.8, Bcell = 0.2)
 #' )
-#'
+#' pred_mat <- rbind(
+#'   sample_1 = c(Tcell = 0.3, Bcell = 0.7),
+#'   sample_2 = c(Tcell = 0.4, Bcell = 0.6),
+#'   sample_3 = c(Tcell = 0.7, Bcell = 0.3)
+#' )
+#' metrics <- quasar_prop_metrics(pred_mat, truth_mat)
 #' metrics$cell_type_rmse
 #' metrics$pearson_celltype_cor
 #' metrics$per_sample_jsd
-#' }
+#' metrics$cell_type_rmse["mean"]
 #'
 #' @author Sergej Ruff
 #' @export
@@ -290,7 +307,7 @@ quasar_prop_metrics <- function(estimated_proportions, ground_truth_proportions,
   
   message("\n[SUCCESS]: All metrics calculated!\n")
   
-  return(list(
+  metrics <- list(
     cell_type_rmse = cell_type_rmse,
     cell_type_mad = cell_type_mad,
     cell_type_nmae = cell_type_nmae,
@@ -299,14 +316,21 @@ quasar_prop_metrics <- function(estimated_proportions, ground_truth_proportions,
     spearman_celltype_cor = spearman_celltype_cor,
     per_celltype_jsd = per_celltype_jsd,
     per_sample_jsd = per_sample_jsd
-  ))
+  )
+
+  # Append the arithmetic mean across cell types (or samples for per_sample_jsd).
+  lapply(metrics, function(values) c(values, mean = mean(values)))
 }
 
-#' internal: check if datatype is correct
+
+#' Validate selected column types
 #'
-#' @param file file
-#' @param columns object single or list specifying column
-#' @param option 1 for character, 2 for numeric
+#' @param file Matrix or data frame to check.
+#' @param columns Character vector of column names to validate.
+#' @param option Type selector: 1 for character, 2 for numeric or integer.
+#' @return Invisibly returns NULL if all columns have the expected type;
+#'   otherwise raises an error.
+#' @keywords internal
 #'
 #' @author Sergej Ruff
 #' @noRd

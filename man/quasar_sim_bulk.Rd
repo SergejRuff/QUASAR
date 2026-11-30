@@ -17,7 +17,7 @@ quasar_sim_bulk(
   select_ct = NULL,
   dirich_alpha = 1,
   seet = 1,
-  sparse = FALSE,
+  sparse = TRUE,
   sparse_prob = 0.5,
   rare = FALSE,
   rare_percentage = 0.4,
@@ -42,8 +42,8 @@ quasar_sim_bulk(
 \code{NULL} (default), \code{1000 * (number of cell types)} samples are
 generated.}
 
-\item{cells_per_bulk}{Integer number of cells pooled into each pseudo-bulk
-sample. Default \code{500}. Ignored when \code{mode = "spatial"}, where
+\item{cells_per_bulk}{Integer target number of cells per pseudo-bulk
+sample. Flooring cell-type allocations can reduce the realized total. Default \code{500}. Ignored when \code{mode = "spatial"}, where
 the pool size is drawn per spot from
 \code{cells_per_spot_range}.}
 
@@ -65,7 +65,8 @@ capped at the number of available cell types.}
 \item{spatial_background}{Numeric scalar giving the Dirichlet concentration
 assigned to cell types that are \emph{not} selected for a spot when
 \code{mode = "spatial"}. A small positive value leaves trace amounts
-rather than exact zeros, which is what the reference implementation does.
+rather than exact zeros in the drawn fractions; integer allocation can
+still yield zero cells for these types.
 Default \code{1e-6}.}
 
 \item{cell_type_column}{Name of the metadata column holding cell-type labels.
@@ -78,7 +79,8 @@ full cell-type pool otherwise). Default \code{NULL} (no patient structure).}
 
 \item{select_ct}{Optional character vector restricting which cell types are
 used (and fixing their order in the output). Default \code{NULL} (all cell
-types).}
+types, in order of first appearance). Each selected type should have
+cells in the reference.}
 
 \item{dirich_alpha}{Concentration parameter of the symmetric Dirichlet used
 to draw cell-type fractions. Smaller values give more skewed mixtures.
@@ -87,22 +89,25 @@ Default \code{1} (uniform over the simplex).}
 \item{seet}{Integer random seed (passed to \code{set.seed}) for
 reproducibility. Default \code{1}.}
 
-\item{sparse}{Logical; if \code{TRUE}, randomly zero out a fraction of
-cell-type entries before renormalisation, producing samples in which some
-cell types are absent. Default \code{FALSE}.}
+\item{sparse}{Logical; if \code{TRUE} (default), redraw fractions for a
+subset of bulk samples with low Dirichlet concentrations for randomly
+selected cell types. Ignored in spatial mode and for a single cell type.}
 
-\item{sparse_prob}{Probability that a given cell-type fraction is dropped
-when \code{sparse = TRUE}. Default \code{0.5}.}
+\item{sparse_prob}{Fraction of bulk samples selected for sparse mixtures
+when \code{sparse = TRUE}. The number selected is
+\code{as.integer(n_bulk_samples * sparse_prob)}. Must be between zero
+and one; default \code{0.5}.}
 
 \item{rare}{Logical; if \code{TRUE}, force a random subset of cell-type
 fractions to small values in \code{[0, 0.03]} before renormalisation, to
-emulate rare populations. Default \code{FALSE}.}
+emulate rare populations. Default \code{FALSE}; ignored in spatial mode.}
 
 \item{rare_percentage}{Probability that a given cell-type fraction is made
 rare when \code{rare = TRUE}. Default \code{0.4}.}
 
 \item{return_used_samples}{Logical; if \code{TRUE}, include the per-sample,
-per-cell-type cell indices that were drawn. Default \code{FALSE}.}
+per-cell-type cell indices that were drawn. Indices refer to the aligned
+and cell-type-filtered reference matrix. Default \code{FALSE}.}
 
 \item{return_patient_metadata}{Logical; if \code{TRUE} and
 \code{patient_id_column} is set, include a data frame mapping each
@@ -124,8 +129,8 @@ A named list containing:
     \item{\code{ground_truth_proportions}}{\code{n_bulk_samples} \eqn{\times}
       cell-types matrix of realized proportions (rows sum to 1).}
     \item{\code{cells_per_sample}}{Integer vector giving the realized number
-      of cells pooled into each sample. Constant in bulk mode, variable in
-      spatial mode.}
+      of cells allocated to each sample after flooring or rounding and the
+      empty-allocation correction. Can vary in both modes.}
     \item{\code{used_samples_by_ct}}{(if \code{return_used_samples}) list of
       length \code{n_bulk_samples}, each a per-cell-type list of drawn cell
       indices.}
@@ -134,11 +139,13 @@ A named list containing:
       \code{patient_id}.}
     \item{\code{bulk_signature_profiles}}{(if \code{return_signature_matrix})
       list of per-cell-type genes \eqn{\times} bulk mean-expression
-      matrices.}
+      matrices, with zero columns for samples lacking that cell type.}
     \item{\code{global_signature_matrix}}{(if \code{return_signature_matrix})
-      genes \eqn{\times} cell-types matrix of mean signatures.}
+      genes \eqn{\times} cell-types matrix averaging each signature across
+      all samples, including zero columns for absent cell types.}
     \item{\code{timing}}{list with \code{pseudobulk_seconds},
-      \code{signature_seconds}, and \code{total_seconds}.}
+      \code{signature_seconds}, and \code{total_seconds}. Signature time is
+      \code{NA} when signatures are not requested.}
   }
 }
 \description{
@@ -151,7 +158,11 @@ Optionally returns per-cell-type signature profiles and a global signature matri
 }
 \details{
 In \code{mode = "bulk"}, cell-type fractions are drawn from a symmetric
-Dirichlet, optionally modified by the \code{sparse}/\code{rare} masks,
+Dirichlet. With \code{sparse = TRUE}, a subset of samples is redrawn after
+setting the concentration of a uniformly drawn number of cell types (one
+through the number of cell types minus one) to \code{1e-6}. The remaining
+types retain \code{dirich_alpha}. Fractions are then optionally modified
+by the \code{rare} mask,
 renormalised per sample, and turned into integer cell counts by
 \code{floor(fraction * cells_per_bulk)} (each bulk is guaranteed at least one
 cell).
@@ -167,7 +178,9 @@ sparsity is already imposed by the per-spot cell-type selection.
 
 In both modes cells are then sampled with replacement from the reference and
 summed, so the returned \code{ground_truth_proportions} reflect the
-*realized* allocations rather than the raw Dirichlet draws.
+\emph{realized} allocations rather than the raw Dirichlet draws. Flooring
+or rounding can change the total cell count from the requested or drawn
+pool size. Any empty allocation is assigned one cell.
 }
 \examples{
 
@@ -190,13 +203,13 @@ meta <- data.frame(
   row.names = colnames(counts)
 )
 
-## Generate 50 pseudo-bulks of 100 cells each, with signatures
+## Generate 50 pseudo-bulks targeting 100 cells each, with signatures
 res <- quasar_sim_bulk(
   counts, meta,
   n_bulk_samples          = 50,
   cells_per_bulk          = 100,
   return_signature_matrix = TRUE,
-  verbose                 = TRUE
+  verbose                 = FALSE
 )
 
 dim(res$bulk_expression_profiles)   # 1000 x 50
@@ -208,11 +221,11 @@ spots <- quasar_sim_bulk(
   counts, meta,
   n_bulk_samples = 200,
   mode           = "spatial",
-  verbose        = TRUE
+  verbose        = FALSE
 )
 
 dim(spots$bulk_expression_profiles)  # 1000 x 200
-range(spots$cells_per_sample)        # within cells_per_spot_range
+range(spots$cells_per_sample)        # realized totals after rounding
 table(rowSums(spots$ground_truth_proportions > 0))
 
 
