@@ -81,3 +81,19 @@ The simulation follows the OmicsTweezer-style pseudobulk generation strategy.
 Single-cell counts are first grouped by cell type, then sampled according to
 Dirichlet-generated proportions and aggregated into pseudobulk profiles.
 }
+\examples{
+\dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+                      random_state = 1)
+names(sim)
+}
+
+}

@@ -177,36 +177,20 @@ tape_extract_sc_data <- function(sc_data,
 #' @importFrom MCMCpack rdirichlet
 #' @importFrom stats runif
 #' @examples
-#' 
-#' set.seed(1)
-#' n_genes        <- 1000
-#' cell_types     <- c("Tcell", "Bcell", "Mono")
-#' cells_per_type <- 100
-#' n_cells        <- length(cell_types) * cells_per_type
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
 #'
-#' counts <- matrix(
-#'   rpois(n_genes * n_cells, lambda = 5),
-#'   nrow = n_genes, ncol = n_cells
-#' )
-#' rownames(counts) <- paste0("gene", seq_len(n_genes))
-#' colnames(counts) <- paste0("cell", seq_len(n_cells))
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
 #'
-#' meta <- data.frame(
-#'   cell_type = rep(cell_types, each = cells_per_type),
-#'   row.names = colnames(counts)
-#' )
-#' sc <- SeuratObject::CreateSeuratObject(counts = counts, meta.data = meta)
+#' sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                      random_state = 1)
+#' names(sim)
+#' }
 #'
-#' 
-#' simudata <- tape_simulate(
-#'   sc_data = sc,
-#'   samplenum = 50,
-#'   n = 100,
-#'   celltype_col = "cell_type"
-#' )
-#' 
-#' print(names(simudata))
-#' 
 #' @export
 tape_simulate <- function(sc_data,
                           d_prior = NULL,
@@ -403,45 +387,27 @@ tape_simulate <- function(sc_data,
 #'
 #' @importFrom stats var sd
 #' @examples
-#' 
-#' ## Build a tiny single-cell reference (genes x cells) ---------------------
-#' set.seed(1)
-#' n_genes        <- 1000
-#' cell_types     <- c("Tcell", "Bcell", "Mono")
-#' cells_per_type <- 100
-#' n_cells        <- length(cell_types) * cells_per_type
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
 #'
-#' counts <- matrix(
-#'   rpois(n_genes * n_cells, lambda = 5),
-#'   nrow = n_genes, ncol = n_cells
-#' )
-#' rownames(counts) <- paste0("gene", seq_len(n_genes))
-#' colnames(counts) <- paste0("cell", seq_len(n_cells))
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
 #'
-#' meta <- data.frame(
-#'   cell_type = rep(cell_types, each = cells_per_type),
-#'   row.names = colnames(counts)
-#' )
-#' sc <- SeuratObject::CreateSeuratObject(counts = counts, meta.data = meta)
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
 #'
-#' ## Simulate training pseudobulks (samples x genes) ------------------------
-#' train_sim <- tape_simulate(
-#'   sc, celltype_col = "cell_type",
-#'   samplenum = 50, n = 100, sparse = FALSE, random_state = 1
-#' )
+#' sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                      random_state = 1)
+#' processed <- tape_process(simudata = sim, real_bulk = bulk)
+#' dim(processed$train_x)
+#' dim(processed$test_x)
+#' }
 #'
-#' ## Simulate a separate set to stand in for the real bulk ------------------
-#' test_sim <- tape_simulate(
-#'   sc, celltype_col = "cell_type",
-#'   samplenum = 10, n = 100, sparse = FALSE, random_state = 2
-#' )
-#' real_bulk <- t(test_sim$X)   # tape_process expects genes x samples
-#'
-#' ## Variance filter, gene intersection, log1p, per-sample scaling ----------
-#' processed <- tape_process(train_sim, real_bulk, scaler = "mms")
-#' head(processed$train_x)
-#' head(processed$test_x)
-#' 
 #' @export
 tape_process <- function(simudata, real_bulk,
                          variance_threshold = 0.98,
@@ -740,12 +706,25 @@ tape_make_bar <- function(i, n, width = 30L) {
 #' @importFrom torch cuda_is_available torch_tensor nnf_l1_loss optim_adam
 #' @examples
 #' \dontrun{
-#' model <- tape_train(
-#'   train_x = processed$train_x,
-#'   train_y = processed$train_y,
-#'   epochs = 128
-#' )
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                      random_state = 1)
+#' processed <- tape_process(simudata = sim, real_bulk = bulk)
+#' model <- tape_train(processed$train_x, processed$train_y, seed = 1)
 #' }
+#'
 #' @export
 tape_train <- function(train_x, train_y,
                        batch_size = 128L,
@@ -831,6 +810,28 @@ tape_train <- function(train_x, train_y,
 #' @return A new model list with the same weights as `model`.
 #'
 #' @importFrom torch cuda_is_available
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                      random_state = 1)
+#' processed <- tape_process(simudata = sim, real_bulk = bulk)
+#' model <- tape_train(processed$train_x, processed$train_y, seed = 1)
+#' model_copy <- tape_clone_model(model)
+#' }
+#'
 #' @export
 tape_clone_model <- function(model) {
   input_dim <- model$encoder[[2]]$in_features
@@ -1003,16 +1004,32 @@ tape_adaptive_stage <- function(model, data_np, step = 300L, max_iter = 5L,
 #' @importFrom torch cuda_is_available torch_tensor with_no_grad
 #' @examples
 #' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                      random_state = 1)
+#' processed <- tape_process(simudata = sim, real_bulk = bulk)
+#' model <- tape_train(processed$train_x, processed$train_y, seed = 1)
 #' res <- tape_predict(
-#'   model = model,
-#'   test_x = processed$test_x,
-#'   genename = processed$genename,
-#'   celltypes = processed$celltypes,
+#'   model = model, test_x = processed$test_x,
+#'   genename = processed$genename, celltypes = processed$celltypes,
 #'   samplename = processed$samplename,
-#'   mode = "high-resolution",
-#'   chunk_size = 16L
+#'   mode = "high-resolution", chunk_size = 16L
 #' )
+#' head(res$pred)
 #' }
+#'
 #' @export
 tape_predict <- function(model, test_x, genename, celltypes, samplename,
                          adaptive = TRUE,
@@ -1173,12 +1190,25 @@ tape_predict <- function(model, test_x, genename, celltypes, samplename,
 #'
 #' @examples
 #' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
 #' res <- tape(
-#'   sc_data = sce,
-#'   real_bulk = bulk_mat,
-#'   celltype_col = "CellType"
+#'   sc_data = sc_ref, real_bulk = bulk, celltype_col = "cell_type", seed = 1
 #' )
+#' head(res$pred)
 #' }
+#'
 #' @export
 tape <- function(sc_data, real_bulk,
                  variance_threshold = 0.98,

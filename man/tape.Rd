@@ -86,12 +86,25 @@ the PyTorch implementation provided in the original TAPE repository.
 }
 \examples{
 \dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+# Independent test bulks and their known proportions.
+pbulk <- load_cov_pbulk(1)
+bulk <- pbulk$bulk_expression_profiles   # genes x samples
+truth <- pbulk$ground_truth_proportions  # samples x cell types
+
 res <- tape(
-  sc_data = sce,
-  real_bulk = bulk_mat,
-  celltype_col = "CellType"
+  sc_data = sc_ref, real_bulk = bulk, celltype_col = "cell_type", seed = 1
 )
+head(res$pred)
 }
+
 }
 \references{
 Chen, Y., Wang, Y., Chen, Y., Cheng, Y., Wei, Y., Li, Y., Wang, J., Wei, Y.,

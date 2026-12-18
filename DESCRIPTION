@@ -20,12 +20,16 @@ Encoding: UTF-8
 LazyData: true
 Imports: 
     coro,
+    ggplot2,
+    grid,
     Matrix,
     matrixStats,
     MCMCpack,
     methods,
     rhdf5,
+    rlang,
     S4Vectors,
+    scales,
     SeuratObject,
     SingleCellExperiment,
     SummarizedExperiment,

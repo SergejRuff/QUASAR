@@ -15,7 +15,14 @@ home:
     confidence and prediction intervals, and provides native R implementations
     of Scaden, TAPE, DISSECT, and OmicsTweezer.
   sidebar:
-    structure: [links, license, community, citation, authors, dev]
+    # Omit pkgdown's automatic CRAN link to the unrelated quasar package.
+    structure: [project_links, license, community, citation, authors, dev]
+    components:
+      project_links:
+        title: Links
+        text: |
+          - [Browse source code](https://github.com/SergejRuff/QUASAR)
+          - [Report a bug](https://github.com/SergejRuff/QUASAR/issues)
 
 navbar:
   structure:
@@ -63,7 +70,23 @@ reference:
     Uncertainty-aware cell-type deconvolution. Returns Dirichlet-based point
     estimates together with confidence and prediction intervals.
   contents:
+  - quasar
   - quasar_sim_bulk
+  - quasar_train
+  - quasar_predict
+  - quasar_print_model
+  - quasar_uncertainty_report
+  - quasar_mixup_report
+
+- title: Gene attributions
+  desc: Explain QUASAR predictions and inspect ensemble gene attributions.
+  contents:
+  - quasar_add_shap
+  - quasar_shap
+  - quasar_print_shap
+  - quasar_shap_top
+  - quasar_shap_disagreement
+  - quasar_shap_local_matrix
 
 - title: Scaden
   desc: >
@@ -112,15 +135,17 @@ reference:
   - omics_tweezer
   - omics_set_seed
 
-- title: Evaluation
-  desc: Metrics for comparing estimated proportions against known ground truth.
+- title: Evaluation and plotting
+  desc: Score proportions, assess interval calibration, and plot condition summaries.
   contents:
   - quasar_prop_metrics
+  - quasar_picp_curve
+  - quasar_prop_slope_plot
 
 - title: Normalisation
   desc: Gene filtering and sample-wise normalisation shared across methods.
   contents:
-  - normalize_bulks
+  - quasar_normalize_bulks
 
 - title: Interoperability
   desc: Reading and writing AnnData `.h5ad` files.

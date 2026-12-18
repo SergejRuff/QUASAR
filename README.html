@@ -649,9 +649,11 @@ Klaus Jung (<a href="mailto:klaus.jung@tiho-hannover.de">klaus.jung@tiho-hannove
 <p>QUASAR relies on <code>torch</code>. If this is your first
 <code>torch</code> installation, run <code>torch::install_torch()</code>
 once before using any of the deep-learning methods. GPU support requires
-a CUDA-enabled build of <code>torch</code>; every training function
-accepts <code>device = &quot;auto&quot;</code>, <code>&quot;cpu&quot;</code>, or
-<code>&quot;cuda&quot;</code>.</p>
+a CUDA-enabled build of <code>torch</code>. QUASAR selects the device
+automatically with its default <code>device = NULL</code>; use
+<code>device = &quot;cpu&quot;</code> or <code>device = &quot;cuda&quot;</code> to select it
+explicitly. Device arguments for the ported methods are described in
+their function documentation.</p>
 <h2 id="example-data">Example data</h2>
 <p><code>QuasarDeconData</code> ships a donor-balanced COVID-19 PBMC
 single-cell reference together with ten independently simulated
@@ -682,36 +684,47 @@ differs.</p>
 <blockquote>
 <p>The chunks in this README are not evaluated when the file is
 rendered, since training the models takes minutes to hours depending on
-hardware. The step counts and epochs shown are reduced for
-demonstration; use the defaults for real analyses.</p>
+hardware. The step counts and epochs in the ported-method examples are
+reduced for demonstration; the QUASAR example uses its defaults.</p>
 </blockquote>
 <h2 id="quasar">QUASAR</h2>
-<p><em>Placeholder — the QUASAR deconvolution interface is not yet
-exported and will be documented here once released.</em></p>
-<p>QUASAR combines domain adaptation between simulated pseudo-bulks and
-target bulk samples with an evidential Dirichlet output, a deep
-ensemble, and parametric-bootstrap retraining. Each predicted
-composition is represented by a Dirichlet distribution whose mean gives
-the cell-type proportions and whose dispersion gives sample-specific
-aleatoric uncertainty, while ensemble spread and bootstrap retraining
-supply the epistemic component. Confidence intervals are derived from
-epistemic uncertainty alone; prediction intervals additionally propagate
-the Dirichlet dispersion.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="do">## --- placeholder: planned interface -------------------------------------</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co"># fit &lt;- quasar(</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#   sc_data      = sc_ref,</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#   bulk         = bulk,</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#   celltype_col = &quot;cell_type&quot;,</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#   n_models     = 5,</span></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#   device       = &quot;auto&quot;</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co"># )</span></span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#</span></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co"># fit$proportions          # ensemble-mean cell-type proportions</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co"># fit$confidence_interval  # epistemic-only interval around the mean</span></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co"># fit$prediction_interval  # epistemic + aleatoric predictive interval</span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co"># fit$uncertainty          # per-sample, per-cell-type variance components</span></span></code></pre></div>
-<p>Until then, the sections below cover the deep-learning methods that
-are already available in the package.</p>
+<p>Pass the single-cell reference directly to <code>quasar()</code>. It
+simulates training pseudobulks, normalizes the training and target
+matrices, fits the ensemble, and predicts proportions and uncertainty
+intervals for <code>bulk</code>. The <code>pbulk</code> dataset supplies
+the test bulks; its <code>truth</code> is used only for evaluation.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Training pseudobulks are simulated from sc_ref internally.</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">quasar</span>(</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">bulk_e =</span> bulk,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">ref =</span> sc_ref,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">ct_name =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">patient_id_column =</span> <span class="st">&quot;donor_id&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">seed_num =</span> <span class="dv">1</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>)</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>cell_proportions)  <span class="co"># samples x cell types</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>ci_lower)         <span class="co"># confidence interval: lower bound</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>ci_upper)         <span class="co"># confidence interval: upper bound</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>pi_lower)         <span class="co"># prediction interval: lower bound</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>pi_upper)         <span class="co"># prediction interval: upper bound</span></span></code></pre></div>
+<p>QUASAR combines domain adaptation, an extended flexible Dirichlet
+(EFD) mixture output, an ensemble, and parametric-bootstrap retraining.
+Confidence intervals capture epistemic uncertainty in the estimated
+mean; prediction intervals additionally include aleatoric variability.
+The default interval level is 95% (<code>ci = 0.95</code>).</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">quasar_print_model</span>(fit)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">quasar_uncertainty_report</span>(fit)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">quasar_mixup_report</span>(fit)</span></code></pre></div>
+<p>Gene attributions can be added to the fitted model without training
+it again:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Small explanation example; increase these settings for an analysis.</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">quasar_add_shap</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  fit,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">n_explain =</span> <span class="dv">5</span>, <span class="at">n_background =</span> <span class="dv">10</span>, <span class="at">n_samples =</span> <span class="dv">10</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">keep_top_genes =</span> <span class="dv">20</span>, <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="fu">quasar_print_shap</span>(fit)</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="fu">quasar_shap_top</span>(fit, <span class="at">top =</span> <span class="dv">10</span>)</span></code></pre></div>
 <h2 id="simulating-pseudo-bulk-data-with-quasar">Simulating pseudo-bulk
 data with QUASAR</h2>
 <p>Each ported method ships with its own simulator, matching the
@@ -719,247 +732,298 @@ behaviour of its original Python implementation. QUASAR also provides a
 general-purpose pseudo-bulk simulator that can be used independently of
 any particular method, including a spatial mode for spot-level
 profiles.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">quasar_sim_bulk</span>(</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  sc_ref,</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">n_bulk_samples          =</span> <span class="dv">1000</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">cells_per_bulk          =</span> <span class="dv">500</span>,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">cell_type_column        =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">patient_id_column       =</span> <span class="st">&quot;donor_id&quot;</span>,</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  <span class="at">return_signature_matrix =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>)</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">dim</span>(sim<span class="sc">$</span>bulk_expression_profiles)   <span class="co"># genes x samples</span></span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>ground_truth_proportions)  <span class="co"># samples x cell types, rows sum to 1</span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co"># Spot-level simulation instead of bulk</span></span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>spots <span class="ot">&lt;-</span> <span class="fu">quasar_sim_bulk</span>(</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  sc_ref,</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  <span class="at">n_bulk_samples   =</span> <span class="dv">500</span>,</span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  <span class="at">mode             =</span> <span class="st">&quot;spatial&quot;</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  <span class="at">cell_type_column =</span> <span class="st">&quot;cell_type&quot;</span></span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">quasar_sim_bulk</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  sc_ref,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">n_bulk_samples          =</span> <span class="dv">1000</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">cells_per_bulk          =</span> <span class="dv">500</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">cell_type_column        =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">patient_id_column       =</span> <span class="st">&quot;donor_id&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">return_signature_matrix =</span> <span class="cn">TRUE</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>)</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="fu">dim</span>(sim<span class="sc">$</span>bulk_expression_profiles)   <span class="co"># genes x samples</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>ground_truth_proportions)  <span class="co"># samples x cell types, rows sum to 1</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co"># Spot-level simulation instead of bulk</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>spots <span class="ot">&lt;-</span> <span class="fu">quasar_sim_bulk</span>(</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  sc_ref,</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>  <span class="at">n_bulk_samples   =</span> <span class="dv">500</span>,</span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>  <span class="at">mode             =</span> <span class="st">&quot;spatial&quot;</span>,</span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  <span class="at">cell_type_column =</span> <span class="st">&quot;cell_type&quot;</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>)</span></code></pre></div>
 <h2 id="scaden">Scaden</h2>
 <p>Scaden trains an ensemble of three multilayer perceptrons
 (<code>m256</code>, <code>m512</code>, <code>m1024</code>) on simulated
 pseudo-bulks and averages their predictions.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># 1. Simulate pseudo-bulk training data</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>scaden_sim <span class="ot">&lt;-</span> <span class="fu">scaden_sim_pb</span>(</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,      <span class="co"># cells per pseudo-bulk</span></span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,     <span class="co"># number of pseudo-bulks</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">sparse       =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">seed         =</span> <span class="dv">42</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>)</span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co"># 2. Process simulated + real bulk data (variance filter, log, per-sample scaling)</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>scaden_proc <span class="ot">&lt;-</span> <span class="fu">scaden_process</span>(</span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  <span class="at">sim_data   =</span> scaden_sim,</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>  <span class="at">bulk_data  =</span> bulk,</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>  <span class="at">mode       =</span> <span class="st">&quot;scaden&quot;</span>,   <span class="co"># or &quot;tape&quot; for TAPE-style preprocessing</span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>  <span class="at">var_cutoff =</span> <span class="fl">0.1</span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>)</span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a></span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co"># 3. Train the three-model ensemble</span></span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>scaden_fit <span class="ot">&lt;-</span> <span class="fu">scaden</span>(</span>
-<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>  <span class="at">train_x    =</span> scaden_proc<span class="sc">$</span>train_x,</span>
-<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>  <span class="at">train_y    =</span> scaden_proc<span class="sc">$</span>train_y,</span>
-<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>  <span class="at">lr         =</span> <span class="fl">1e-4</span>,</span>
-<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>  <span class="at">batch_size =</span> <span class="dv">128</span>,</span>
-<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>  <span class="at">epochs     =</span> <span class="dv">20</span>,</span>
-<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>  <span class="at">seed       =</span> <span class="dv">123</span></span>
-<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>)</span>
-<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a></span>
-<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a><span class="co"># 4. Predict cell-type proportions</span></span>
-<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>scaden_pred <span class="ot">&lt;-</span> <span class="fu">scaden_predict</span>(scaden_fit, scaden_proc<span class="sc">$</span>test_x)</span>
-<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a></span>
-<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a><span class="fu">head</span>(scaden_pred<span class="sc">$</span>average_output)      <span class="co"># ensemble average</span></span>
-<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a><span class="fu">head</span>(scaden_pred<span class="sc">$</span>prediction_model256) <span class="co"># individual ensemble members</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># 1. Simulate pseudo-bulk training data</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>scaden_sim <span class="ot">&lt;-</span> <span class="fu">scaden_sim_pb</span>(</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,      <span class="co"># cells per pseudo-bulk</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,     <span class="co"># number of pseudo-bulks</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">sparse       =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">seed         =</span> <span class="dv">42</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>)</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co"># 2. Process simulated + real bulk data (variance filter, log, per-sample scaling)</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>scaden_proc <span class="ot">&lt;-</span> <span class="fu">scaden_process</span>(</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  <span class="at">sim_data   =</span> scaden_sim,</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="at">bulk_data  =</span> bulk,</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  <span class="at">mode       =</span> <span class="st">&quot;scaden&quot;</span>,   <span class="co"># or &quot;tape&quot; for TAPE-style preprocessing</span></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>  <span class="at">var_cutoff =</span> <span class="fl">0.1</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>)</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co"># 3. Train the three-model ensemble</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>scaden_fit <span class="ot">&lt;-</span> <span class="fu">scaden</span>(</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>  <span class="at">train_x    =</span> scaden_proc<span class="sc">$</span>train_x,</span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a>  <span class="at">train_y    =</span> scaden_proc<span class="sc">$</span>train_y,</span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a>  <span class="at">lr         =</span> <span class="fl">1e-4</span>,</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>  <span class="at">batch_size =</span> <span class="dv">128</span>,</span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>  <span class="at">epochs     =</span> <span class="dv">20</span>,</span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a>  <span class="at">seed       =</span> <span class="dv">123</span></span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a>)</span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co"># 4. Predict cell-type proportions</span></span>
+<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a>scaden_pred <span class="ot">&lt;-</span> <span class="fu">scaden_predict</span>(scaden_fit, scaden_proc<span class="sc">$</span>test_x)</span>
+<span id="cb8-31"><a href="#cb8-31" tabindex="-1"></a></span>
+<span id="cb8-32"><a href="#cb8-32" tabindex="-1"></a><span class="fu">head</span>(scaden_pred<span class="sc">$</span>average_output)      <span class="co"># ensemble average</span></span>
+<span id="cb8-33"><a href="#cb8-33" tabindex="-1"></a><span class="fu">head</span>(scaden_pred<span class="sc">$</span>prediction_model256) <span class="co"># individual ensemble members</span></span></code></pre></div>
 <h2 id="tape">TAPE</h2>
 <p>TAPE uses an autoencoder whose latent layer encodes cell-type
 fractions and whose decoder weights form a signature matrix. Its
 adaptive stage refines the model on the target bulk data, either jointly
 across all samples (<code>mode = &quot;overall&quot;</code>) or separately per
 sample (<code>mode = &quot;high-resolution&quot;</code>).</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># 1. Simulate</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>tape_sim <span class="ot">&lt;-</span> <span class="fu">tape_simulate</span>(</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">sparse       =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="at">random_state =</span> <span class="dv">42</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>)</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a></span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co"># 2. Process</span></span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>tape_proc <span class="ot">&lt;-</span> <span class="fu">tape_process</span>(</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>  <span class="at">simudata           =</span> tape_sim,</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>  <span class="at">real_bulk          =</span> bulk,          <span class="co"># genes x samples</span></span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  <span class="at">variance_threshold =</span> <span class="fl">0.98</span>,</span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>  <span class="at">scaler             =</span> <span class="st">&quot;mms&quot;</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>)</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a></span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co"># 3. Train the autoencoder</span></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>tape_model <span class="ot">&lt;-</span> <span class="fu">tape_train</span>(</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>  <span class="at">train_x    =</span> tape_proc<span class="sc">$</span>train_x,</span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>  <span class="at">train_y    =</span> tape_proc<span class="sc">$</span>train_y,</span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>  <span class="at">batch_size =</span> <span class="dv">128</span>,</span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>  <span class="at">epochs     =</span> <span class="dv">128</span>,</span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>  <span class="at">seed       =</span> <span class="dv">0</span></span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>)</span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a></span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="co"># 4. Predict, with tissue-adaptive refinement</span></span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>tape_res <span class="ot">&lt;-</span> <span class="fu">tape_predict</span>(</span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a>  <span class="at">model      =</span> tape_model,</span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a>  <span class="at">test_x     =</span> tape_proc<span class="sc">$</span>test_x,</span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a>  <span class="at">genename   =</span> tape_proc<span class="sc">$</span>genename,</span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a>  <span class="at">celltypes  =</span> tape_proc<span class="sc">$</span>celltypes,</span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a>  <span class="at">samplename =</span> tape_proc<span class="sc">$</span>samplename,</span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a>  <span class="at">adaptive   =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a>  <span class="at">mode       =</span> <span class="st">&quot;overall&quot;</span>              <span class="co"># or &quot;high-resolution&quot;</span></span>
-<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a>)</span>
-<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a></span>
-<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="fu">head</span>(tape_res<span class="sc">$</span>pred)   <span class="co"># samples x cell types</span></span>
-<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="fu">head</span>(tape_res<span class="sc">$</span>sigm)   <span class="co"># adapted signature matrix</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># 1. Simulate</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>tape_sim <span class="ot">&lt;-</span> <span class="fu">tape_simulate</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="at">sparse       =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="at">random_state =</span> <span class="dv">42</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co"># 2. Process</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>tape_proc <span class="ot">&lt;-</span> <span class="fu">tape_process</span>(</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  <span class="at">simudata           =</span> tape_sim,</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="at">real_bulk          =</span> bulk,          <span class="co"># genes x samples</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>  <span class="at">variance_threshold =</span> <span class="fl">0.98</span>,</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="at">scaler             =</span> <span class="st">&quot;mms&quot;</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>)</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co"># 3. Train the autoencoder</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>tape_model <span class="ot">&lt;-</span> <span class="fu">tape_train</span>(</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>  <span class="at">train_x    =</span> tape_proc<span class="sc">$</span>train_x,</span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>  <span class="at">train_y    =</span> tape_proc<span class="sc">$</span>train_y,</span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  <span class="at">batch_size =</span> <span class="dv">128</span>,</span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  <span class="at">epochs     =</span> <span class="dv">128</span>,</span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="at">seed       =</span> <span class="dv">0</span></span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>)</span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co"># 4. Predict, with tissue-adaptive refinement</span></span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>tape_res <span class="ot">&lt;-</span> <span class="fu">tape_predict</span>(</span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a>  <span class="at">model      =</span> tape_model,</span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>  <span class="at">test_x     =</span> tape_proc<span class="sc">$</span>test_x,</span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>  <span class="at">genename   =</span> tape_proc<span class="sc">$</span>genename,</span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a>  <span class="at">celltypes  =</span> tape_proc<span class="sc">$</span>celltypes,</span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>  <span class="at">samplename =</span> tape_proc<span class="sc">$</span>samplename,</span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a>  <span class="at">adaptive   =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb9-36"><a href="#cb9-36" tabindex="-1"></a>  <span class="at">mode       =</span> <span class="st">&quot;overall&quot;</span>              <span class="co"># or &quot;high-resolution&quot;</span></span>
+<span id="cb9-37"><a href="#cb9-37" tabindex="-1"></a>)</span>
+<span id="cb9-38"><a href="#cb9-38" tabindex="-1"></a></span>
+<span id="cb9-39"><a href="#cb9-39" tabindex="-1"></a><span class="fu">head</span>(tape_res<span class="sc">$</span>pred)   <span class="co"># samples x cell types</span></span>
+<span id="cb9-40"><a href="#cb9-40" tabindex="-1"></a><span class="fu">head</span>(tape_res<span class="sc">$</span>sigm)   <span class="co"># adapted signature matrix</span></span></code></pre></div>
 <p>The whole workflow is also available as a single wrapper:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>tape_res <span class="ot">&lt;-</span> <span class="fu">tape</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">epochs       =</span> <span class="dv">128</span>,</span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">adaptive     =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">mode         =</span> <span class="st">&quot;overall&quot;</span></span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>tape_res <span class="ot">&lt;-</span> <span class="fu">tape</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">epochs       =</span> <span class="dv">128</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">adaptive     =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="at">mode         =</span> <span class="st">&quot;overall&quot;</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>)</span></code></pre></div>
 <h2 id="dissect">DISSECT</h2>
 <p>DISSECT trains an ensemble of networks with semi-supervised
 consistency regularization, mixing simulated and real samples during
 training. It estimates cell-type fractions and, optionally,
 cell-type-specific expression.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># 1. Simulate mixtures (save_expr = TRUE is required for expression estimation)</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>dissect_sim <span class="ot">&lt;-</span> <span class="fu">dissect_simulate</span>(</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">batch_col    =</span> <span class="st">&quot;donor_id&quot;</span>,</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="at">type         =</span> <span class="st">&quot;bulk&quot;</span>,</span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="at">n_samples    =</span> <span class="dv">5000</span>,</span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="at">save_expr    =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  <span class="at">seed         =</span> <span class="dv">42</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>)</span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co"># 2. Process</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>dissect_proc <span class="ot">&lt;-</span> <span class="fu">dissect_process</span>(</span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="at">bulk        =</span> bulk,             <span class="co"># genes x samples</span></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>  <span class="at">sim_data    =</span> dissect_sim,</span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="at">var_cutoff  =</span> <span class="fl">0.1</span>,</span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  <span class="at">test_in_mix =</span> <span class="dv">1</span></span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>)</span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a></span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co"># 3. Estimate cell-type fractions</span></span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>dissect_prop_res <span class="ot">&lt;-</span> <span class="fu">dissect_prop</span>(</span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>  <span class="at">processed =</span> dissect_proc,</span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  <span class="at">n_steps   =</span> <span class="dv">5000</span>,</span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  <span class="at">models    =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>,                <span class="co"># ensemble size</span></span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="at">device    =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>)</span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a></span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="fu">head</span>(dissect_prop_res<span class="sc">$</span>fractions)</span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co"># 4. Optional: cell-type-specific expression</span></span>
-<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>dissect_expr_res <span class="ot">&lt;-</span> <span class="fu">dissect_expr</span>(</span>
-<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>  <span class="at">bulk         =</span> bulk,</span>
-<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a>  <span class="at">fractions    =</span> dissect_prop_res<span class="sc">$</span>fractions,</span>
-<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>  <span class="at">sim_data     =</span> dissect_sim,</span>
-<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a>  <span class="at">n_steps_expr =</span> <span class="dv">5000</span>,</span>
-<span id="cb9-36"><a href="#cb9-36" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb9-37"><a href="#cb9-37" tabindex="-1"></a>)</span>
-<span id="cb9-38"><a href="#cb9-38" tabindex="-1"></a></span>
-<span id="cb9-39"><a href="#cb9-39" tabindex="-1"></a><span class="fu">names</span>(dissect_expr_res<span class="sc">$</span>expression_layered)   <span class="co"># one matrix per cell type</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># 1. Simulate mixtures (save_expr = TRUE is required for expression estimation)</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>dissect_sim <span class="ot">&lt;-</span> <span class="fu">dissect_simulate</span>(</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">type         =</span> <span class="st">&quot;bulk&quot;</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="at">n_samples    =</span> <span class="dv">5000</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="at">save_expr    =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="at">seed         =</span> <span class="dv">42</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>)</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co"># 2. Process</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>dissect_proc <span class="ot">&lt;-</span> <span class="fu">dissect_process</span>(</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>  <span class="at">bulk        =</span> bulk,             <span class="co"># genes x samples</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>  <span class="at">sim_data    =</span> dissect_sim,</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>  <span class="at">var_cutoff  =</span> <span class="fl">0.1</span>,</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>  <span class="at">test_in_mix =</span> <span class="dv">1</span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>)</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co"># 3. Estimate cell-type fractions</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a>dissect_prop_res <span class="ot">&lt;-</span> <span class="fu">dissect_prop</span>(</span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a>  <span class="at">processed =</span> dissect_proc,</span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a>  <span class="at">n_steps   =</span> <span class="dv">5000</span>,</span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a>  <span class="at">models    =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>,                <span class="co"># ensemble size</span></span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a>  <span class="at">device    =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a>)</span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a></span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a><span class="fu">head</span>(dissect_prop_res<span class="sc">$</span>fractions)</span>
+<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a></span>
+<span id="cb11-29"><a href="#cb11-29" tabindex="-1"></a><span class="co"># 4. Optional: cell-type-specific expression</span></span>
+<span id="cb11-30"><a href="#cb11-30" tabindex="-1"></a>dissect_expr_res <span class="ot">&lt;-</span> <span class="fu">dissect_expr</span>(</span>
+<span id="cb11-31"><a href="#cb11-31" tabindex="-1"></a>  <span class="at">bulk         =</span> bulk,</span>
+<span id="cb11-32"><a href="#cb11-32" tabindex="-1"></a>  <span class="at">fractions    =</span> dissect_prop_res<span class="sc">$</span>fractions,</span>
+<span id="cb11-33"><a href="#cb11-33" tabindex="-1"></a>  <span class="at">sim_data     =</span> dissect_sim,</span>
+<span id="cb11-34"><a href="#cb11-34" tabindex="-1"></a>  <span class="at">n_steps_expr =</span> <span class="dv">5000</span>,</span>
+<span id="cb11-35"><a href="#cb11-35" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb11-36"><a href="#cb11-36" tabindex="-1"></a>)</span>
+<span id="cb11-37"><a href="#cb11-37" tabindex="-1"></a></span>
+<span id="cb11-38"><a href="#cb11-38" tabindex="-1"></a><span class="fu">names</span>(dissect_expr_res<span class="sc">$</span>expression_layered)   <span class="co"># one matrix per cell type</span></span></code></pre></div>
 <p>Or, end to end:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>dissect_res <span class="ot">&lt;-</span> <span class="fu">dissect</span>(</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">bulk         =</span> bulk,</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">batch_col    =</span> <span class="st">&quot;donor_id&quot;</span>,</span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">save_expr    =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>)</span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="fu">head</span>(dissect_res<span class="sc">$</span>fractions)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>dissect_res <span class="ot">&lt;-</span> <span class="fu">dissect</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">bulk         =</span> bulk,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">save_expr    =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>)</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="fu">head</span>(dissect_res<span class="sc">$</span>fractions)</span></code></pre></div>
 <h2 id="omicstweezer">OmicsTweezer</h2>
 <p>OmicsTweezer adds an optimal-transport-inspired domain adaptation
 term to the training objective, encouraging the encoder to align
 simulated pseudo-bulks with the target bulk samples.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># 1. Simulate</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>ot_sim <span class="ot">&lt;-</span> <span class="fu">omics_simulate</span>(</span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="at">random_state =</span> <span class="dv">42</span></span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>)</span>
-<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a></span>
-<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co"># 2. Process</span></span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>ot_proc <span class="ot">&lt;-</span> <span class="fu">omics_process</span>(</span>
-<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>  <span class="at">simudata           =</span> ot_sim,</span>
-<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>  <span class="at">real_bulk          =</span> bulk,      <span class="co"># genes x samples</span></span>
-<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>  <span class="at">variance_threshold =</span> <span class="fl">0.98</span>,</span>
-<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>  <span class="at">scaler             =</span> <span class="st">&quot;ss&quot;</span></span>
-<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>)</span>
-<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a></span>
-<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co"># 3. Train one architecture (encoder + predictor, with domain adaptation)</span></span>
-<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a>ot_model <span class="ot">&lt;-</span> <span class="fu">omics_train</span>(</span>
-<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a>  <span class="at">train_x       =</span> ot_proc<span class="sc">$</span>train_x,</span>
-<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a>  <span class="at">train_y       =</span> ot_proc<span class="sc">$</span>train_y,</span>
-<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a>  <span class="at">test_x        =</span> ot_proc<span class="sc">$</span>test_x,</span>
-<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a>  <span class="at">dims          =</span> <span class="fu">c</span>(<span class="dv">512</span><span class="dt">L</span>, <span class="dv">256</span><span class="dt">L</span>, <span class="dv">128</span><span class="dt">L</span>, <span class="dv">64</span><span class="dt">L</span>),</span>
-<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a>  <span class="at">drops         =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span>, <span class="fl">0.1</span>),</span>
-<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a>  <span class="at">epochs        =</span> <span class="dv">30</span>,</span>
-<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a>  <span class="at">batch_size    =</span> <span class="dv">128</span>,</span>
-<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a>  <span class="at">learning_rate =</span> <span class="fl">1e-4</span>,</span>
-<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a>  <span class="at">loss_weight   =</span> <span class="fl">1.0</span>,</span>
-<span id="cb11-29"><a href="#cb11-29" tabindex="-1"></a>  <span class="at">device        =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb11-30"><a href="#cb11-30" tabindex="-1"></a>)</span>
-<span id="cb11-31"><a href="#cb11-31" tabindex="-1"></a></span>
-<span id="cb11-32"><a href="#cb11-32" tabindex="-1"></a><span class="co"># 4. Predict</span></span>
-<span id="cb11-33"><a href="#cb11-33" tabindex="-1"></a>ot_pred <span class="ot">&lt;-</span> <span class="fu">omics_predict</span>(</span>
-<span id="cb11-34"><a href="#cb11-34" tabindex="-1"></a>  <span class="at">model      =</span> ot_model,</span>
-<span id="cb11-35"><a href="#cb11-35" tabindex="-1"></a>  <span class="at">test_x     =</span> ot_proc<span class="sc">$</span>test_x,</span>
-<span id="cb11-36"><a href="#cb11-36" tabindex="-1"></a>  <span class="at">celltypes  =</span> ot_proc<span class="sc">$</span>celltypes,</span>
-<span id="cb11-37"><a href="#cb11-37" tabindex="-1"></a>  <span class="at">samplename =</span> ot_proc<span class="sc">$</span>samplename,</span>
-<span id="cb11-38"><a href="#cb11-38" tabindex="-1"></a>  <span class="at">device     =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb11-39"><a href="#cb11-39" tabindex="-1"></a>)</span>
-<span id="cb11-40"><a href="#cb11-40" tabindex="-1"></a></span>
-<span id="cb11-41"><a href="#cb11-41" tabindex="-1"></a><span class="fu">head</span>(ot_pred)</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co"># 1. Simulate</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>ot_sim <span class="ot">&lt;-</span> <span class="fu">omics_simulate</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="at">n            =</span> <span class="dv">500</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  <span class="at">random_state =</span> <span class="dv">42</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>)</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co"># 2. Process</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>ot_proc <span class="ot">&lt;-</span> <span class="fu">omics_process</span>(</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>  <span class="at">simudata           =</span> ot_sim,</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>  <span class="at">real_bulk          =</span> bulk,      <span class="co"># genes x samples</span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>  <span class="at">variance_threshold =</span> <span class="fl">0.98</span>,</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>  <span class="at">scaler             =</span> <span class="st">&quot;ss&quot;</span></span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>)</span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a></span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="co"># 3. Train one architecture (encoder + predictor, with domain adaptation)</span></span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a>ot_model <span class="ot">&lt;-</span> <span class="fu">omics_train</span>(</span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a>  <span class="at">train_x       =</span> ot_proc<span class="sc">$</span>train_x,</span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a>  <span class="at">train_y       =</span> ot_proc<span class="sc">$</span>train_y,</span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a>  <span class="at">test_x        =</span> ot_proc<span class="sc">$</span>test_x,</span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a>  <span class="at">dims          =</span> <span class="fu">c</span>(<span class="dv">512</span><span class="dt">L</span>, <span class="dv">256</span><span class="dt">L</span>, <span class="dv">128</span><span class="dt">L</span>, <span class="dv">64</span><span class="dt">L</span>),</span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a>  <span class="at">drops         =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span>, <span class="fl">0.1</span>),</span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a>  <span class="at">epochs        =</span> <span class="dv">30</span>,</span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a>  <span class="at">batch_size    =</span> <span class="dv">128</span>,</span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a>  <span class="at">learning_rate =</span> <span class="fl">1e-4</span>,</span>
+<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a>  <span class="at">loss_weight   =</span> <span class="fl">1.0</span>,</span>
+<span id="cb13-29"><a href="#cb13-29" tabindex="-1"></a>  <span class="at">device        =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb13-30"><a href="#cb13-30" tabindex="-1"></a>)</span>
+<span id="cb13-31"><a href="#cb13-31" tabindex="-1"></a></span>
+<span id="cb13-32"><a href="#cb13-32" tabindex="-1"></a><span class="co"># 4. Predict</span></span>
+<span id="cb13-33"><a href="#cb13-33" tabindex="-1"></a>ot_pred <span class="ot">&lt;-</span> <span class="fu">omics_predict</span>(</span>
+<span id="cb13-34"><a href="#cb13-34" tabindex="-1"></a>  <span class="at">model      =</span> ot_model,</span>
+<span id="cb13-35"><a href="#cb13-35" tabindex="-1"></a>  <span class="at">test_x     =</span> ot_proc<span class="sc">$</span>test_x,</span>
+<span id="cb13-36"><a href="#cb13-36" tabindex="-1"></a>  <span class="at">celltypes  =</span> ot_proc<span class="sc">$</span>celltypes,</span>
+<span id="cb13-37"><a href="#cb13-37" tabindex="-1"></a>  <span class="at">samplename =</span> ot_proc<span class="sc">$</span>samplename,</span>
+<span id="cb13-38"><a href="#cb13-38" tabindex="-1"></a>  <span class="at">device     =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb13-39"><a href="#cb13-39" tabindex="-1"></a>)</span>
+<span id="cb13-40"><a href="#cb13-40" tabindex="-1"></a></span>
+<span id="cb13-41"><a href="#cb13-41" tabindex="-1"></a><span class="fu">head</span>(ot_pred)</span></code></pre></div>
 <p>The <code>omics_tweezer()</code> wrapper runs simulation, processing,
 and the full three-architecture ensemble in one call:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>ot_res <span class="ot">&lt;-</span> <span class="fu">omics_tweezer</span>(</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk,</span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">epochs       =</span> <span class="dv">30</span>,</span>
-<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  <span class="at">scaler       =</span> <span class="st">&quot;ss&quot;</span>,</span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>)</span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a></span>
-<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="fu">head</span>(ot_res<span class="sc">$</span>pred)        <span class="co"># averaged across m256, m512, m1024</span></span>
-<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="fu">names</span>(ot_res<span class="sc">$</span>per_model)  <span class="co"># individual architectures</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>ot_res <span class="ot">&lt;-</span> <span class="fu">omics_tweezer</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_ref,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk,</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">samplenum    =</span> <span class="dv">5000</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="at">epochs       =</span> <span class="dv">30</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  <span class="at">scaler       =</span> <span class="st">&quot;ss&quot;</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>  <span class="at">device       =</span> <span class="st">&quot;auto&quot;</span></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>)</span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="fu">head</span>(ot_res<span class="sc">$</span>pred)        <span class="co"># averaged across m256, m512, m1024</span></span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a><span class="fu">names</span>(ot_res<span class="sc">$</span>per_model)  <span class="co"># individual architectures</span></span></code></pre></div>
 <h2 id="evaluating-predictions">Evaluating predictions</h2>
 <p>When ground-truth proportions are available,
 <code>quasar_prop_metrics()</code> computes per-cell-type RMSE, MAD,
 normalized MAE, Pearson and Spearman correlation, and Jensen-Shannon
 distances per cell type and per sample. Estimates and ground truth are
 aligned automatically by shared sample and cell-type names.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="fu">quasar_prop_metrics</span>(</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="at">estimated_proportions    =</span> scaden_pred<span class="sc">$</span>average_output,</span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="at">ground_truth_proportions =</span> truth</span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>)</span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>metrics<span class="sc">$</span>cell_type_rmse</span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>metrics<span class="sc">$</span>pearson_celltype_cor</span>
-<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>metrics<span class="sc">$</span>per_sample_jsd</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="fu">quasar_prop_metrics</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  <span class="at">estimated_proportions    =</span> fit<span class="sc">$</span>cell_proportions,</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>  <span class="at">ground_truth_proportions =</span> truth</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>)</span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>metrics<span class="sc">$</span>cell_type_rmse</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>metrics<span class="sc">$</span>pearson_celltype_cor</span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a>metrics<span class="sc">$</span>per_sample_jsd</span></code></pre></div>
+<h2 id="interval-calibration">Interval calibration</h2>
+<p><code>quasar_picp_curve()</code> compares nominal interval levels
+with coverage against <code>truth</code>. Use
+<code>cell_type = &quot;both&quot;</code> for per-cell-type and pooled curves, and
+<code>width = TRUE</code> to also return interval-width summaries.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>calibration <span class="ot">&lt;-</span> <span class="fu">quasar_picp_curve</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  fit, <span class="at">gt =</span> truth,</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  <span class="at">cell_type =</span> <span class="st">&quot;both&quot;</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  <span class="at">interval =</span> <span class="fu">c</span>(<span class="st">&quot;pi&quot;</span>, <span class="st">&quot;ci&quot;</span>),</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>  <span class="at">width =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>  <span class="at">return_data =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a>  <span class="at">progress =</span> <span class="cn">FALSE</span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a>)</span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a>calibration<span class="sc">$</span>each<span class="sc">$</span>plot</span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a>calibration<span class="sc">$</span>all<span class="sc">$</span>plot</span>
+<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a>calibration<span class="sc">$</span>all<span class="sc">$</span>metrics</span>
+<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a>calibration<span class="sc">$</span>all<span class="sc">$</span>width_table</span></code></pre></div>
+<p>The dashed diagonal marks nominal coverage. Prediction intervals
+include aleatoric uncertainty; confidence intervals describe uncertainty
+in the mean, so their coverage against individual test compositions has
+a different interpretation. By default, true zeros receive point-mass
+coverage credit; use <code>zero_handling = &quot;hit&quot;</code> for
+interval-inclusion scoring instead. Predictive curves use stored draws
+when available or generate new Monte Carlo draws.</p>
+<h2 id="proportions-by-condition">Proportions by condition</h2>
+<p><code>quasar_prop_slope_plot()</code> draws boxplots and connects
+group means and medians. Its metadata frame must start with three
+columns in this order: sample ID, condition, and facet. Sample IDs must
+match the proportion matrix’s row names.</p>
+<p>The groups below are <strong>illustrative only</strong>. Replace them
+with actual metadata for the target bulk samples before interpreting
+condition differences. The single-cell reference’s <code>donor_id</code>
+column is not target-sample metadata.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>  <span class="at">sample_id =</span> <span class="fu">rownames</span>(fit<span class="sc">$</span>cell_proportions),</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  <span class="at">condition =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;group_1&quot;</span>, <span class="st">&quot;group_2&quot;</span>),</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>                  <span class="at">length.out =</span> <span class="fu">nrow</span>(fit<span class="sc">$</span>cell_proportions)),</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>  <span class="at">cohort =</span> <span class="st">&quot;COVID-19 pseudobulks&quot;</span></span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>)</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="fu">quasar_prop_slope_plot</span>(</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>  <span class="at">proportions =</span> fit<span class="sc">$</span>cell_proportions,</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>  <span class="at">meta =</span> meta,</span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>  <span class="at">celltypes =</span> <span class="fu">colnames</span>(fit<span class="sc">$</span>cell_proportions)[<span class="dv">1</span>],</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>  <span class="at">condition_levels =</span> <span class="fu">c</span>(<span class="st">&quot;group_1&quot;</span>, <span class="st">&quot;group_2&quot;</span>),</span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>  <span class="at">stats =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;QUASAR estimated proportions (illustrative groups)&quot;</span></span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>)</span></code></pre></div>
+<p>Omit <code>celltypes</code> to plot all cell types. The connecting
+lines summarize groups; they do not represent paired individuals. Known
+proportions can also be plotted by passing <code>truth</code> as
+<code>proportions</code> with matching sample metadata.</p>
 <h2 id="working-with-real-bulk-datasets">Working with real bulk
 datasets</h2>
 <p><code>QuasarDeconData</code> also contains four real PBMC benchmark
@@ -967,34 +1031,34 @@ datasets with flow-cytometry-derived ground truth
 (<code>GSE107011</code>, <code>GSE107572</code>, <code>GSE120502</code>,
 <code>GSE65133</code>) and a matching 10x Genomics PBMC single-cell
 reference:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>sc_pbmc <span class="ot">&lt;-</span> <span class="fu">load_pbmc_sc_ref</span>()          <span class="co"># Seurat object, cell types in `celltype`</span></span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="fu">data</span>(GSE107011)</span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>bulk_real  <span class="ot">&lt;-</span> GSE107011<span class="sc">$</span>bulk_expression_profiles</span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>truth_real <span class="ot">&lt;-</span> GSE107011<span class="sc">$</span>ground_truth_proportions</span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a></span>
-<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">tape</span>(</span>
-<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_pbmc,</span>
-<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk_real,</span>
-<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;celltype&quot;</span>,</span>
-<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>  <span class="at">mode         =</span> <span class="st">&quot;overall&quot;</span></span>
-<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a>)</span>
-<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a></span>
-<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="fu">quasar_prop_metrics</span>(res<span class="sc">$</span>pred, truth_real)<span class="sc">$</span>cell_type_rmse</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>sc_pbmc <span class="ot">&lt;-</span> <span class="fu">load_pbmc_sc_ref</span>()          <span class="co"># Seurat object, cell types in `celltype`</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="fu">data</span>(GSE107011)</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>bulk_real  <span class="ot">&lt;-</span> GSE107011<span class="sc">$</span>bulk_expression_profiles</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>truth_real <span class="ot">&lt;-</span> GSE107011<span class="sc">$</span>ground_truth_proportions</span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">tape</span>(</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>  <span class="at">sc_data      =</span> sc_pbmc,</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>  <span class="at">real_bulk    =</span> bulk_real,</span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a>  <span class="at">celltype_col =</span> <span class="st">&quot;celltype&quot;</span>,</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>  <span class="at">mode         =</span> <span class="st">&quot;overall&quot;</span></span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>)</span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a><span class="fu">quasar_prop_metrics</span>(res<span class="sc">$</span>pred, truth_real)<span class="sc">$</span>cell_type_rmse</span></code></pre></div>
 <h2 id="interoperability">Interoperability</h2>
 <p>QUASAR can read and write <code>.h5ad</code> files, so references and
 results can be moved between R and Python workflows:</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># .h5ad -&gt; Seurat or SingleCellExperiment</span></span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">quasar_h5adimport</span>(<span class="st">&quot;reference.h5ad&quot;</span>, <span class="at">as =</span> <span class="st">&quot;sce&quot;</span>)</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a></span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co"># Seurat / SCE / bulk matrix -&gt; .h5ad, optionally with ground-truth fractions</span></span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="fu">quasar_h5adexporter</span>(</span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>  <span class="at">object       =</span> bulk,</span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>  <span class="at">filename     =</span> <span class="st">&quot;bulk.h5ad&quot;</span>,</span>
-<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a>  <span class="at">fractions    =</span> truth,</span>
-<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a>  <span class="at">fractions_to =</span> <span class="st">&quot;both&quot;</span>,</span>
-<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a>  <span class="at">bulk_orientation =</span> <span class="st">&quot;genes_x_samples&quot;</span></span>
-<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="co"># .h5ad -&gt; Seurat or SingleCellExperiment</span></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">quasar_h5adimport</span>(<span class="st">&quot;reference.h5ad&quot;</span>, <span class="at">as =</span> <span class="st">&quot;sce&quot;</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="co"># Seurat / SCE / bulk matrix -&gt; .h5ad, optionally with ground-truth fractions</span></span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="fu">quasar_h5adexporter</span>(</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>  <span class="at">object       =</span> bulk,</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>  <span class="at">filename     =</span> <span class="st">&quot;bulk.h5ad&quot;</span>,</span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>  <span class="at">fractions    =</span> truth,</span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>  <span class="at">fractions_to =</span> <span class="st">&quot;both&quot;</span>,</span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a>  <span class="at">bulk_orientation =</span> <span class="st">&quot;genes_x_samples&quot;</span></span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a>)</span></code></pre></div>
 <h1 id="references">References</h1>
 <h2 id="quasar-1">QUASAR</h2>
 <p><em>Placeholder — to be replaced upon publication.</em></p>
@@ -1050,7 +1114,7 @@ benchmarked against the R implementations of Scaden (Menden et al.,
 OmicsTweezer (Yang et al., 2025) provided by the same package.</p>
 </blockquote>
 <p>Machine-readable entries are available from R:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">&quot;quasar&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">&quot;quasar&quot;</span>)</span></code></pre></div>
 <h2 id="data-sources">Data sources</h2>
 <p>The example data shipped with <code>QuasarDeconData</code> are
 derived from the COVID-19 Immune Atlas (<a href="https://cellxgene.cziscience.com/collections/b9fc3d70-5a72-4479-a046-c2cc1ab19efc">CELLxGENE</a>),

@@ -69,8 +69,10 @@ pak::pak("SergejRuff/QuasarDeconData")
 
 QUASAR relies on `torch`. If this is your first `torch` installation, run
 `torch::install_torch()` once before using any of the deep-learning methods.
-GPU support requires a CUDA-enabled build of `torch`; every training function
-accepts `device = "auto"`, `"cpu"`, or `"cuda"`.
+GPU support requires a CUDA-enabled build of `torch`. QUASAR selects the
+device automatically with its default `device = NULL`; use `device = "cpu"`
+or `device = "cuda"` to select it explicitly. Device arguments for the ported
+methods are described in their function documentation.
 
 ## Example data
 
@@ -105,41 +107,57 @@ method's default differs.
 
 > The chunks in this README are not evaluated when the file is rendered, since
 > training the models takes minutes to hours depending on hardware. The step
-> counts and epochs shown are reduced for demonstration; use the defaults for
-> real analyses.
+> counts and epochs in the ported-method examples are reduced for demonstration;
+> the QUASAR example uses its defaults.
 
 ## QUASAR
 
-*Placeholder — the QUASAR deconvolution interface is not yet exported and will
-be documented here once released.*
+Pass the single-cell reference directly to `quasar()`. It simulates training
+pseudobulks, normalizes the training and target matrices, fits the ensemble,
+and predicts proportions and uncertainty intervals for `bulk`. The `pbulk`
+dataset supplies the test bulks; its `truth` is used only for evaluation.
 
-QUASAR combines domain adaptation between simulated pseudo-bulks and target
-bulk samples with an evidential Dirichlet output, a deep ensemble, and
-parametric-bootstrap retraining. Each predicted composition is represented by a
-Dirichlet distribution whose mean gives the cell-type proportions and whose
-dispersion gives sample-specific aleatoric uncertainty, while ensemble spread
-and bootstrap retraining supply the epistemic component. Confidence intervals
-are derived from epistemic uncertainty alone; prediction intervals additionally
-propagate the Dirichlet dispersion.
+```{r quasar-fit, eval = FALSE}
+# Training pseudobulks are simulated from sc_ref internally.
+fit <- quasar(
+  bulk_e = bulk,
+  ref = sc_ref,
+  ct_name = "cell_type",
+  patient_id_column = "donor_id",
+  seed_num = 1
+)
 
-``` r
-## --- placeholder: planned interface -------------------------------------
-# fit <- quasar(
-#   sc_data      = sc_ref,
-#   bulk         = bulk,
-#   celltype_col = "cell_type",
-#   n_models     = 5,
-#   device       = "auto"
-# )
-#
-# fit$proportions          # ensemble-mean cell-type proportions
-# fit$confidence_interval  # epistemic-only interval around the mean
-# fit$prediction_interval  # epistemic + aleatoric predictive interval
-# fit$uncertainty          # per-sample, per-cell-type variance components
+head(fit$cell_proportions)  # samples x cell types
+head(fit$ci_lower)         # confidence interval: lower bound
+head(fit$ci_upper)         # confidence interval: upper bound
+head(fit$pi_lower)         # prediction interval: lower bound
+head(fit$pi_upper)         # prediction interval: upper bound
 ```
 
-Until then, the sections below cover the deep-learning methods that are already
-available in the package.
+QUASAR combines domain adaptation, an extended flexible Dirichlet (EFD)
+mixture output, an ensemble, and parametric-bootstrap retraining. Confidence
+intervals capture epistemic uncertainty in the estimated mean; prediction
+intervals additionally include aleatoric variability. The default interval
+level is 95% (`ci = 0.95`).
+
+```{r quasar-reports, eval = FALSE}
+quasar_print_model(fit)
+quasar_uncertainty_report(fit)
+quasar_mixup_report(fit)
+```
+
+Gene attributions can be added to the fitted model without training it again:
+
+```{r quasar-shap, eval = FALSE}
+# Small explanation example; increase these settings for an analysis.
+fit <- quasar_add_shap(
+  fit,
+  n_explain = 5, n_background = 10, n_samples = 10,
+  keep_top_genes = 20, seed = 1
+)
+quasar_print_shap(fit)
+quasar_shap_top(fit, top = 10)
+```
 
 ## Simulating pseudo-bulk data with QUASAR
 
@@ -288,7 +306,6 @@ cell-type fractions and, optionally, cell-type-specific expression.
 dissect_sim <- dissect_simulate(
   sc_data      = sc_ref,
   celltype_col = "cell_type",
-  batch_col    = "donor_id",
   type         = "bulk",
   n_samples    = 5000,
   save_expr    = TRUE,
@@ -332,7 +349,6 @@ dissect_res <- dissect(
   sc_data      = sc_ref,
   bulk         = bulk,
   celltype_col = "cell_type",
-  batch_col    = "donor_id",
   save_expr    = TRUE,
   device       = "auto"
 )
@@ -417,7 +433,7 @@ truth are aligned automatically by shared sample and cell-type names.
 
 ```{r metrics, eval = FALSE}
 metrics <- quasar_prop_metrics(
-  estimated_proportions    = scaden_pred$average_output,
+  estimated_proportions    = fit$cell_proportions,
   ground_truth_proportions = truth
 )
 
@@ -425,6 +441,67 @@ metrics$cell_type_rmse
 metrics$pearson_celltype_cor
 metrics$per_sample_jsd
 ```
+
+## Interval calibration
+
+`quasar_picp_curve()` compares nominal interval levels with coverage against
+`truth`. Use `cell_type = "both"` for per-cell-type and pooled curves, and
+`width = TRUE` to also return interval-width summaries.
+
+```{r quasar-calibration, eval = FALSE}
+calibration <- quasar_picp_curve(
+  fit, gt = truth,
+  cell_type = "both",
+  interval = c("pi", "ci"),
+  width = TRUE,
+  return_data = TRUE,
+  progress = FALSE
+)
+
+calibration$each$plot
+calibration$all$plot
+calibration$all$metrics
+calibration$all$width_table
+```
+
+The dashed diagonal marks nominal coverage. Prediction intervals include
+aleatoric uncertainty; confidence intervals describe uncertainty in the mean,
+so their coverage against individual test compositions has a different
+interpretation. By default, true zeros receive point-mass coverage credit;
+use `zero_handling = "hit"` for interval-inclusion scoring instead. Predictive
+curves use stored draws when available or generate new Monte Carlo draws.
+
+## Proportions by condition
+
+`quasar_prop_slope_plot()` draws boxplots and connects group means and medians.
+Its metadata frame must start with three columns in this order: sample ID,
+condition, and facet. Sample IDs must match the proportion matrix's row names.
+
+The groups below are **illustrative only**. Replace them with actual metadata
+for the target bulk samples before interpreting condition differences. The
+single-cell reference's `donor_id` column is not target-sample metadata.
+
+```{r quasar-slope, eval = FALSE}
+meta <- data.frame(
+  sample_id = rownames(fit$cell_proportions),
+  condition = rep(c("group_1", "group_2"),
+                  length.out = nrow(fit$cell_proportions)),
+  cohort = "COVID-19 pseudobulks"
+)
+
+quasar_prop_slope_plot(
+  proportions = fit$cell_proportions,
+  meta = meta,
+  celltypes = colnames(fit$cell_proportions)[1],
+  condition_levels = c("group_1", "group_2"),
+  stats = FALSE,
+  title = "QUASAR estimated proportions (illustrative groups)"
+)
+```
+
+Omit `celltypes` to plot all cell types. The connecting lines summarize groups;
+they do not represent paired individuals. Known proportions can also be plotted
+by passing `truth` as `proportions` with matching sample metadata.
 
 ## Working with real bulk datasets
 

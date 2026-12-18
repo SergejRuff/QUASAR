@@ -49,3 +49,34 @@ proportions for real bulk samples.
 Predictions are generated in evaluation mode and returned on the CPU as a
 regular R `data.frame`.
 }
+\examples{
+\dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+# Independent test bulks and their known proportions.
+pbulk <- load_cov_pbulk(1)
+bulk <- pbulk$bulk_expression_profiles   # genes x samples
+truth <- pbulk$ground_truth_proportions  # samples x cell types
+
+sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+                      random_state = 1)
+processed <- omics_process(simudata = sim, real_bulk = bulk)
+model <- omics_train(
+  train_x = processed$train_x, train_y = processed$train_y,
+  test_x = processed$test_x,
+  dims = c(256L, 128L, 64L, 32L), drops = c(0, 0, 0, 0), seed = 1
+)
+pred <- omics_predict(
+  model, test_x = processed$test_x,
+  celltypes = processed$celltypes, samplename = processed$samplename
+)
+head(pred)
+}
+
+}

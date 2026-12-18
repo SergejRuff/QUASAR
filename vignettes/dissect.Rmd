@@ -44,7 +44,6 @@ truth <- pbulk$ground_truth_proportions
 dissect_sim <- dissect_simulate(
   sc_data      = sc_ref,
   celltype_col = "cell_type",
-  batch_col    = "donor_id",
   type         = "bulk",
   n_samples    = 5000,
   save_expr    = TRUE,
@@ -57,9 +56,8 @@ simulated sample. It increases memory use considerably but is a hard
 requirement for the expression model — `dissect_expr()` errors without it. If
 you only want proportions, set it to `FALSE`.
 
-`batch_col` performs simulation separately per batch and concatenates the
-results, so batch structure in the reference is preserved rather than mixed
-away.
+The reference supplies cell-type labels through `celltype_col = "cell_type"`.
+No patient or donor column is used in this workflow.
 
 Setting `type = "st"` produces spot-level profiles instead: only a handful of
 cells per spot, allocated by rounding rather than flooring. `downsample` then
@@ -130,7 +128,6 @@ dissect_res <- dissect(
   sc_data      = sc_ref,
   bulk         = bulk,
   celltype_col = "cell_type",
-  batch_col    = "donor_id",
   save_expr    = TRUE,
   device       = "auto"
 )

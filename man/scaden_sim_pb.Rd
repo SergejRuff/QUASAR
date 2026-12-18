@@ -89,3 +89,18 @@ Scaden's `y.groupby(y.columns, axis=1).sum()` and differs from relabelling
 cells before simulation, which would give the merged class a single Dirichlet
 component and pool its cells uniformly.
 }
+\examples{
+\dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+sim <- scaden_sim_pb(sc_data = sc_ref, celltype_col = "cell_type", seed = 1)
+dim(sim$train_x)
+}
+
+}

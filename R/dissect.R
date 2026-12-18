@@ -229,12 +229,19 @@ dissect_aggregate_rows_by_name <- function(x, duplicated = "first") {
 #' @importFrom stats median rgamma rhyper setNames
 #' @examples
 #' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
 #' sim <- dissect_simulate(
-#'   sc_data = sce,
-#'   celltype_col = "celltype",
-#'   batch_col = "batch",
-#'   type = "bulk"
+#'   sc_data = sc_ref, celltype_col = "cell_type",
+#'   type = "bulk", seed = 1
 #' )
+#' names(sim)
 #' }
 #'
 #' @export
@@ -663,10 +670,25 @@ dissect_simulate <- function(sc_data,
 #' @importFrom stats var
 #' @examples
 #' \dontrun{
-#' proc <- dissect_process(
-#'   bulk = bulk_mat,
-#'   sim_data = sim
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- dissect_simulate(
+#'   sc_data = sc_ref, celltype_col = "cell_type",
+#'   type = "bulk", seed = 1
 #' )
+#' proc <- dissect_process(bulk = bulk, sim_data = sim)
+#' dim(proc$X_real_test)
 #' }
 #'
 #' @export
@@ -980,11 +1002,26 @@ dissect_resolve_device <- function(device = c("auto", "cpu", "cuda"),
 #' @importFrom torch torch_tensor torch_float32 nn_module nn_module_list nn_linear nn_dropout nnf_relu nnf_softmax torch_sigmoid torch_tanh torch_clamp optim_adam with_no_grad torch_mean torch_sum torch_log torch_abs torch_manual_seed  cuda_synchronize torch_device nn_init_zeros_
 #' @examples
 #' \dontrun{
-#' prop <- dissect_prop(
-#'   processed = proc,
-#'   n_steps = 5000,
-#'   device = "auto"
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- dissect_simulate(
+#'   sc_data = sc_ref, celltype_col = "cell_type",
+#'   type = "bulk", seed = 1
 #' )
+#' proc <- dissect_process(bulk = bulk, sim_data = sim)
+#' prop <- dissect_prop(processed = proc, device = "auto")
+#' head(prop$fractions)
 #' }
 #'
 #' @export
@@ -1450,11 +1487,27 @@ dissect_prop <- function(bulk = NULL,
 #' @importFrom torch torch_tensor torch_float32 nn_module nn_linear nnf_relu torch_cat torch_randn_like torch_exp torch_mean torch_sum optim_adam with_no_grad torch_manual_seed cuda_synchronize torch_device nn_init_xavier_uniform_ 
 #' @examples
 #' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- dissect_simulate(
+#'   sc_data = sc_ref, celltype_col = "cell_type",
+#'   type = "bulk", seed = 1
+#' )
+#' proc <- dissect_process(bulk = bulk, sim_data = sim)
+#' prop <- dissect_prop(processed = proc, device = "auto")
 #' expr <- dissect_expr(
-#'   bulk = bulk_mat,
-#'   fractions = prop$fractions,
-#'   sim_data = sim,
-#'   device = "auto"
+#'   bulk = bulk, fractions = prop$fractions, sim_data = sim, device = "auto"
 #' )
 #' }
 #'
@@ -2041,13 +2094,24 @@ dissect_expr <- function(bulk = NULL,
 #'
 #' @examples
 #' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
 #' res <- dissect(
-#'   sc_data = sce,
-#'   bulk = bulk_mat,
-#'   celltype_col = "celltype",
-#'   batch_col = "batch",
-#'   device = "auto"
+#'   sc_data = sc_ref, bulk = bulk,
+#'   celltype_col = "cell_type", seed = 1
 #' )
+#' head(res$fractions)
 #' }
 #'
 #' @export

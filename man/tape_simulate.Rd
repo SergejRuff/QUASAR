@@ -73,34 +73,18 @@ implementation of TAPE, following the simulation strategy used in the
 original TAPE workflow.
 }
 \examples{
+\dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
 
-set.seed(1)
-n_genes        <- 1000
-cell_types     <- c("Tcell", "Bcell", "Mono")
-cells_per_type <- 100
-n_cells        <- length(cell_types) * cells_per_type
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
 
-counts <- matrix(
-  rpois(n_genes * n_cells, lambda = 5),
-  nrow = n_genes, ncol = n_cells
-)
-rownames(counts) <- paste0("gene", seq_len(n_genes))
-colnames(counts) <- paste0("cell", seq_len(n_cells))
-
-meta <- data.frame(
-  cell_type = rep(cell_types, each = cells_per_type),
-  row.names = colnames(counts)
-)
-sc <- SeuratObject::CreateSeuratObject(counts = counts, meta.data = meta)
-
-
-simudata <- tape_simulate(
-  sc_data = sc,
-  samplenum = 50,
-  n = 100,
-  celltype_col = "cell_type"
-)
-
-print(names(simudata))
+sim <- tape_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+                     random_state = 1)
+names(sim)
+}
 
 }

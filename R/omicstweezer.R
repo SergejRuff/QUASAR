@@ -154,6 +154,21 @@ omics_resolve_device <- function(device = c("auto", "cpu", "cuda"),
 #'
 #' @importFrom torch torch_manual_seed
 #'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' omics_set_seed(1)
+#' # With random_state = NULL, simulation uses the seed set above.
+#' sim <- omics_simulate(sc_ref, celltype_col = "cell_type", random_state = NULL)
+#' }
+#'
 #' @export
 omics_set_seed <- function(seed = 42L) {
   set.seed(seed)
@@ -323,6 +338,21 @@ omics_extract_sc_data <- function(sc_data,
 #' @importFrom stats runif
 #' @importFrom utils txtProgressBar setTxtProgressBar
 #'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                       random_state = 1)
+#' names(sim)
+#' }
+#'
 #' @export
 omics_simulate <- function(sc_data,
                            d_prior = NULL,
@@ -483,6 +513,28 @@ omics_simulate <- function(sc_data,
 #'
 #' @importFrom stats var sd
 #'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                       random_state = 1)
+#' processed <- omics_process(simudata = sim, real_bulk = bulk)
+#' dim(processed$train_x)
+#' dim(processed$test_x)
+#' }
+#'
 #' @export
 omics_process <- function(simudata, real_bulk,
                           variance_threshold = 0.98,
@@ -609,6 +661,31 @@ omics_encoder_block <- function(in_dim, out_dim, do_rate) {
 #'
 #' @importFrom torch nn_sequential nn_linear nn_softmax
 #'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                       random_state = 1)
+#' processed <- omics_process(simudata = sim, real_bulk = bulk)
+#' model <- omics_create_model(
+#'   feature_num = ncol(processed$train_x),
+#'   celltype_num = ncol(processed$train_y),
+#'   dims = c(256L, 128L, 64L, 32L), drops = c(0, 0, 0, 0)
+#' )
+#' }
+#'
 #' @export
 omics_create_model <- function(feature_num, celltype_num, dims, drops) {
   if (length(dims) != 4L || length(drops) != 4L)
@@ -710,6 +787,36 @@ omics_naive_w_distance <- function(emb_source, emb_target) {
 #'
 #' @importFrom torch cuda_is_available optim_adam torch_tensor torch_float tensor_dataset dataloader
 #' @importFrom utils flush.console
+#'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                       random_state = 1)
+#' processed <- omics_process(simudata = sim, real_bulk = bulk)
+#' model <- omics_train(
+#'   train_x = processed$train_x, train_y = processed$train_y,
+#'   test_x = processed$test_x,
+#'   dims = c(256L, 128L, 64L, 32L), drops = c(0, 0, 0, 0), seed = 1
+#' )
+#' pred <- omics_predict(
+#'   model, test_x = processed$test_x,
+#'   celltypes = processed$celltypes, samplename = processed$samplename
+#' )
+#' head(pred)
+#' }
 #'
 #' @export
 omics_train <- function(train_x, train_y, test_x,
@@ -897,6 +1004,36 @@ omics_train <- function(train_x, train_y, test_x,
 #' @importFrom torch cuda_is_available torch_tensor torch_float with_no_grad
 #' @importFrom torch torch_tensor torch_float with_no_grad
 #'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+#'                       random_state = 1)
+#' processed <- omics_process(simudata = sim, real_bulk = bulk)
+#' model <- omics_train(
+#'   train_x = processed$train_x, train_y = processed$train_y,
+#'   test_x = processed$test_x,
+#'   dims = c(256L, 128L, 64L, 32L), drops = c(0, 0, 0, 0), seed = 1
+#' )
+#' pred <- omics_predict(
+#'   model, test_x = processed$test_x,
+#'   celltypes = processed$celltypes, samplename = processed$samplename
+#' )
+#' head(pred)
+#' }
+#'
 #' @export
 omics_predict <- function(model, test_x, celltypes, samplename = NULL,
                           batch_size = 128L,device = c("auto", "cpu", "cuda"),
@@ -998,6 +1135,27 @@ omics_predict <- function(model, test_x, celltypes, samplename = NULL,
 #' Predictions are generated independently for each architecture and then
 #' averaged sample-wise.
 #'
+#'
+#' @examples
+#' \dontrun{
+#' # Install once if needed:
+#' # pak::pak("SergejRuff/QuasarDeconData")
+#' library(quasar)
+#' library(QuasarDeconData)
+#'
+#' # Seurat reference for generating training pseudobulks.
+#' sc_ref <- load_cov_imm("train")
+#'
+#' # Independent test bulks and their known proportions.
+#' pbulk <- load_cov_pbulk(1)
+#' bulk <- pbulk$bulk_expression_profiles   # genes x samples
+#' truth <- pbulk$ground_truth_proportions  # samples x cell types
+#'
+#' res <- omics_tweezer(
+#'   sc_data = sc_ref, real_bulk = bulk, celltype_col = "cell_type", seed = 1
+#' )
+#' head(res$pred)
+#' }
 #'
 #' @export
 omics_tweezer <- function(sc_data,
