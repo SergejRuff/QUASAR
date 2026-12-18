@@ -62,30 +62,41 @@ independent model runs across ten COVID-19 pseudo-bulk datasets, with
 both versions receiving identical training and test data — 100 matched
 prediction sets per method.
 
-![Prediction concordance and performance equivalence between R and
-Python implementations. (A-E) Agreement of predicted cell-type
-proportions across ten datasets and ten seeds. (F-H) Accuracy against
-ground truth. (I-K) Paired R-Python differences with intervals; dashed
-lines mark the ±0.01 equivalence
-margin.](figures/r_python_comparison.png)
+![R versus Python predictions and benchmark performance for Scaden, TAPE
+in overall and per-sample adaptation modes, DISSECT, and
+OmicsTweezer.](figures/r_python_comparison.png)
 
 Prediction concordance and performance equivalence between R and Python
 implementations. (A-E) Agreement of predicted cell-type proportions
-across ten datasets and ten seeds. (F-H) Accuracy against ground truth.
-(I-K) Paired R-Python differences with intervals; dashed lines mark the
-±0.01 equivalence margin.
+across ten datasets and ten independent runs per dataset. (F-H) Accuracy
+against known proportions, measured by Pearson correlation, RMSE, and
+JSD. (I-K) Mean paired R-Python differences with 95% confidence
+intervals; dashed lines mark the ±0.01 equivalence margin.
 
-Correlations between R and Python predictions ranged from 0.959 for
-OmicsTweezer to 0.996 for DISSECT, with mean absolute differences in
-predicted proportions between 0.006 and 0.013. Performance against known
-proportions was similarly preserved: mean R-Python differences did not
-exceed 0.005 for Pearson correlation, RMSE, or JSD.
+Correlations between R and Python predictions ranged from 0.959 for TAPE
+in overall adaptation mode to 0.997 for DISSECT, with mean absolute
+errors (MAE) between 0.006 and 0.019. Accuracy against known proportions
+was also preserved: mean paired R-Python differences in Pearson
+correlation, RMSE, and JSD were below 0.005, and their 95% confidence
+intervals remained within the ±0.01 equivalence margin.
 
-For context, a 0.01 difference in an individual cell-type estimate is
-one percentage point, which matters most for populations below 1% — the
-abundance range where the original Python implementations already
-struggle. Cross-language differences were generally within the
-run-to-run stochastic variation of the Python methods themselves.
+An absolute difference of 0.01 in a cell-type proportion corresponds to
+one percentage point and is most consequential for populations below 1%.
+The original Python implementations already showed limited reliability
+in this abundance range, so cross-language discrepancies were unlikely
+to be the dominant error source. R and Python performance distributions
+were similar for most methods (panels F-H), with the clearest difference
+observed for TAPE in Pearson correlation.
+
+To distinguish implementation differences from stochastic refitting, we
+compared R-Python variation with repeated runs within each
+implementation. Cross-language variation did not exceed within-language
+variation: the remaining R-Python differences were no larger than those
+obtained by rerunning the same implementation. This supports inherent
+run-to-run variability as the explanation for the remaining
+discrepancies, with no evidence of additional systematic variation
+introduced by the R implementations. TAPE showed the greatest run-to-run
+variation in both languages.
 
 ## Comparing methods
 

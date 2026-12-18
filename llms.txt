@@ -18,6 +18,25 @@ directly with `Seurat` and `SingleCellExperiment` objects, so that the
 entire deconvolution workflow can stay inside the R/Bioconductor
 ecosystem.
 
+## Workflow overview
+
+![QUASAR workflow from annotated single-cell data and simulated bulk
+mixtures through domain adaptation, ensemble training, and bootstrap
+retraining to cell-type proportion estimates with confidence and
+prediction intervals.](reference/figures/quasar_overview.png)
+
+QUASAR workflow from annotated single-cell data and simulated bulk
+mixtures through domain adaptation, ensemble training, and bootstrap
+retraining to cell-type proportion estimates with confidence and
+prediction intervals.
+
+**QUASAR workflow.** (A) Annotated single-cell data provide simulated
+bulk mixtures and known cell-type proportions. (B) Composition-aware
+domain adaptation combines real and simulated bulk data with a Dirichlet
+predictor. (C-D) Deep ensembles and late-stage bootstrap retraining
+quantify uncertainty. (E) QUASAR returns cell-type proportion estimates
+with confidence and prediction intervals for the target bulk samples.
+
 ## Authors
 
 Sergej Ruff¹, Whitney Tam¹, Cynthia Bullerjahn¹, Andreas Beineke², Klaus

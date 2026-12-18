@@ -1,5 +1,19 @@
 # QUASAR
 
+## Workflow overview
+
+![QUASAR workflow: simulated bulk generation, domain adaptation,
+Dirichlet prediction, ensembles, bootstrap retraining, and proportion
+estimates with uncertainty
+intervals.](../reference/figures/quasar_overview.png)
+
+QUASAR workflow. (A) Annotated single-cell data provide simulated bulk
+mixtures and known cell-type proportions. (B) Composition-aware domain
+adaptation combines real and simulated bulk data with a Dirichlet
+predictor. (C-D) Deep ensembles and late-stage bootstrap retraining
+quantify uncertainty. (E) QUASAR returns cell-type proportion estimates
+with confidence and prediction intervals for the target bulk samples.
+
 ## Deconvolution with uncertainty intervals
 
 QUASAR estimates cell-type proportions from bulk expression and returns
