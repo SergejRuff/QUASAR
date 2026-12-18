@@ -148,5 +148,5 @@ Khatri, R., Machart, P., & Bonn, S. (2024). DISSECT: deep
 semi-supervised consistency regularization for accurate cell type
 fraction and gene expression estimation. *Genome Biology*, 25(1), 112.
 
-If you use this implementation, cite both the QUASAR paper and Khatri et
-al.
+If you use this implementation, cite both the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067) and Khatri et al.

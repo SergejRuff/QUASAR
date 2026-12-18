@@ -225,11 +225,13 @@ call.
 
 ## Citation
 
-If you use QUASAR, cite the QUASAR paper. If you use one of the R
-implementations of Scaden, TAPE, DISSECT, or OmicsTweezer, please cite
-**both** the QUASAR paper — for the R implementation — **and** the
-original publication of the method. Full references are given on each
-method’s page.
+If you use QUASAR, cite the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067). If you use one of
+the R implementations of Scaden, TAPE, DISSECT, or OmicsTweezer, please
+cite **both** the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067) — for the R
+implementation — **and** the original publication of the method. Full
+references are given on each method’s page.
 
 ``` r
 

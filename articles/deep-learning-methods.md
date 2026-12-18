@@ -129,5 +129,6 @@ returns.
   & Xia, Z. (2025). OmicsTweezer: A distribution-independent cell
   deconvolution model for multi-omics data. *Cell Genomics*, 5(9).
 
-If you use any of these R implementations, cite both the QUASAR paper
-and the original publication of the method.
+If you use any of these R implementations, cite both the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067) and the original
+publication of the method.

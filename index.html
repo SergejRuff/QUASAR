@@ -97,7 +97,7 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Install the development version of QUASAR from <a href="https://github.com/SergejRuff/QUASAR" class="external-link">GitHub</a>:</p>
+<p>QUASAR is distributed exclusively through GitHub. Install it from <a href="https://github.com/SergejRuff/QUASAR" class="external-link">GitHub</a>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"SergejRuff/QUASAR"</span><span class="op">)</span></span></code></pre></div>
@@ -506,9 +506,8 @@
 <div class="section level2">
 <h2 id="quasar-1">QUASAR<a class="anchor" aria-label="anchor" href="#quasar-1"></a>
 </h2>
-<p><em>Placeholder — to be replaced upon publication.</em></p>
 <blockquote>
-<p>Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., &amp; Jung, K. (YEAR). Uncertainty aware deep learning for cell type deconvolution with confidence and prediction interval estimation. <em>Journal</em>, volume(issue), pages. <a href="doi:XX.XXXX/XXXXXX" class="uri">doi:XX.XXXX/XXXXXX</a></p>
+<p>Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., &amp; Jung, K. (2026). QUASAR: Uncertainty-aware deep learning for cell-type deconvolution with confidence and prediction interval estimation. <em>bioRxiv</em> [Preprint]. <a href="https://doi.org/10.64898/2026.12.18.775067" class="external-link">https://doi.org/10.64898/2026.12.18.775067</a></p>
 </blockquote>
 </div>
 <div class="section level2">
@@ -529,15 +528,15 @@
 <div class="section level2">
 <h2 id="how-to-cite">How to cite<a class="anchor" aria-label="anchor" href="#how-to-cite"></a>
 </h2>
-<p>If you use <strong>QUASAR</strong> itself, cite the QUASAR paper.</p>
-<p>If you use one of the <strong>R implementations of Scaden, TAPE, DISSECT, or OmicsTweezer</strong> provided in this package, please cite <strong>both</strong> the QUASAR paper (for the R implementation) <strong>and</strong> the original publication of the method (for the method itself). The R ports reproduce the predictions, predictive performance, and model-run variability of the original Python implementations, but the methods themselves are the work of their original authors.</p>
+<p>If you use <strong>QUASAR</strong> itself, cite the <a href="https://doi.org/10.64898/2026.12.18.775067" class="external-link">QUASAR preprint</a>.</p>
+<p>If you use one of the <strong>R implementations of Scaden, TAPE, DISSECT, or OmicsTweezer</strong> provided in this package, please cite <strong>both</strong> the <a href="https://doi.org/10.64898/2026.12.18.775067" class="external-link">QUASAR preprint</a> (for the R implementation) <strong>and</strong> the original publication of the method (for the method itself). The R ports reproduce the predictions, predictive performance, and model-run variability of the original Python implementations, but the methods themselves are the work of their original authors.</p>
 <p>Example for a study using the R implementation of TAPE:</p>
 <blockquote>
-<p>Cell-type proportions were estimated with TAPE (Chen et al., 2022) as implemented in the R package QUASAR (Ruff et al., YEAR).</p>
+<p>Cell-type proportions were estimated with TAPE (Chen et al., 2022) as implemented in the R package QUASAR (Ruff et al., 2026).</p>
 </blockquote>
 <p>Example for a study using QUASAR together with several R implementations:</p>
 <blockquote>
-<p>Deconvolution was performed with QUASAR (Ruff et al., YEAR) and benchmarked against the R implementations of Scaden (Menden et al., 2020), TAPE (Chen et al., 2022), DISSECT (Khatri et al., 2024), and OmicsTweezer (Yang et al., 2025) provided by the same package.</p>
+<p>Deconvolution was performed with QUASAR (Ruff et al., 2026) and benchmarked against the R implementations of Scaden (Menden et al., 2020), TAPE (Chen et al., 2022), DISSECT (Khatri et al., 2024), and OmicsTweezer (Yang et al., 2025) provided by the same package.</p>
 </blockquote>
 <p>Machine-readable entries are available from R:</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">

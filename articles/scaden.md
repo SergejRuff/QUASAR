@@ -122,5 +122,5 @@ Menden, K., Marouf, M., Oller, S., Dalmia, A., Magruder, D. S., Kloiber,
 K., … & Bonn, S. (2020). Deep learning-based cell composition analysis
 from tissue expression profiles. *Science Advances*, 6(30), eaba2619.
 
-If you use this implementation, cite both the QUASAR paper and Menden et
-al.
+If you use this implementation, cite both the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067) and Menden et al.

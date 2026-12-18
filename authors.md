@@ -10,16 +10,21 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/SergejRuff/QUASAR/blob/main/DESCRIPTION)
+[`inst/CITATION`](https://github.com/SergejRuff/QUASAR/blob/main/inst/CITATION)
 
-Ruff S (2026). *quasar: Cell deconvolution and uncertainty
-quantififcation via QUASAR*. R package version 0.1.0,
-<https://sergejruff.github.io/QUASAR/>.
+Ruff S, Tam W, Bullerjahn C, Beineke A, Jung K (2026). “QUASAR:
+Uncertainty-aware deep learning for cell-type deconvolution with
+confidence and prediction interval estimation.” *bioRxiv*.
+[doi:10.64898/2026.12.18.775067](https://doi.org/10.64898/2026.12.18.775067).
+Preprint,
+<https://www.biorxiv.org/content/10.64898/2026.12.18.775067v1>.
 
-    @Manual{,
-      title = {quasar: Cell deconvolution and uncertainty quantififcation via QUASAR},
-      author = {Sergej Ruff},
+    @Article{,
+      title = {{QUASAR}: Uncertainty-aware deep learning for cell-type deconvolution with confidence and prediction interval estimation},
+      author = {Sergej Ruff and Whitney Tam and Cynthia Bullerjahn and Andreas Beineke and Klaus Jung},
       year = {2026},
-      note = {R package version 0.1.0},
-      url = {https://sergejruff.github.io/QUASAR/},
+      journal = {bioRxiv},
+      note = {Preprint},
+      doi = {10.64898/2026.12.18.775067},
+      url = {https://www.biorxiv.org/content/10.64898/2026.12.18.775067v1},
     }
