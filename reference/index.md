@@ -5,9 +5,38 @@
 Uncertainty-aware cell-type deconvolution. Returns Dirichlet-based point
 estimates together with confidence and prediction intervals.
 
+- [`quasar()`](https://sergejruff.github.io/QUASAR/reference/quasar.md)
+  : Deconvolve bulk expression with QUASAR
 - [`quasar_sim_bulk()`](https://sergejruff.github.io/QUASAR/reference/quasar_sim_bulk.md)
   : Simulate pseudo-bulk or spatial transcriptomics profiles from
   single-cell data
+- [`quasar_train()`](https://sergejruff.github.io/QUASAR/reference/quasar_train.md)
+  : Train a QUASAR ensemble
+- [`quasar_predict()`](https://sergejruff.github.io/QUASAR/reference/quasar_predict.md)
+  : Predict cell-type proportions and uncertainty
+- [`quasar_print_model()`](https://sergejruff.github.io/QUASAR/reference/quasar_print_model.md)
+  : Print a QUASAR model summary
+- [`quasar_uncertainty_report()`](https://sergejruff.github.io/QUASAR/reference/quasar_uncertainty_report.md)
+  : Summarize QUASAR variance components
+- [`quasar_mixup_report()`](https://sergejruff.github.io/QUASAR/reference/quasar_mixup_report.md)
+  : Summarize ensemble MixUp histories
+
+## Gene attributions
+
+Explain QUASAR predictions and inspect ensemble gene attributions.
+
+- [`quasar_add_shap()`](https://sergejruff.github.io/QUASAR/reference/quasar_add_shap.md)
+  : Add expected-gradient explanations to a QUASAR fit
+- [`quasar_shap()`](https://sergejruff.github.io/QUASAR/reference/quasar_shap.md)
+  : Explain a QUASAR ensemble with expected gradients
+- [`quasar_print_shap()`](https://sergejruff.github.io/QUASAR/reference/quasar_print_shap.md)
+  : Print an ensemble explanation summary
+- [`quasar_shap_top()`](https://sergejruff.github.io/QUASAR/reference/quasar_shap_top.md)
+  : Retrieve the most important gene attributions
+- [`quasar_shap_disagreement()`](https://sergejruff.github.io/QUASAR/reference/quasar_shap_disagreement.md)
+  : Retrieve gene attributions with low ensemble agreement
+- [`quasar_shap_local_matrix()`](https://sergejruff.github.io/QUASAR/reference/quasar_shap_local_matrix.md)
+  : Extract local gene attributions across ensemble members
 
 ## Scaden
 
@@ -78,18 +107,23 @@ adaptation between simulated pseudo-bulks and real bulk samples.
 - [`omics_set_seed()`](https://sergejruff.github.io/QUASAR/reference/omics_set_seed.md)
   : Set reproducible random seeds for OmicsTweezer
 
-## Evaluation
+## Evaluation and plotting
 
-Metrics for comparing estimated proportions against known ground truth.
+Score proportions, assess interval calibration, and plot condition
+summaries.
 
 - [`quasar_prop_metrics()`](https://sergejruff.github.io/QUASAR/reference/quasar_prop_metrics.md)
   : Calculate proportion-estimation performance metrics
+- [`quasar_picp_curve()`](https://sergejruff.github.io/QUASAR/reference/quasar_picp_curve.md)
+  : Calibration curve: desired versus estimated coverage
+- [`quasar_prop_slope_plot()`](https://sergejruff.github.io/QUASAR/reference/quasar_prop_slope_plot.md)
+  : Plot cell-type proportions by condition
 
 ## Normalisation
 
 Gene filtering and sample-wise normalisation shared across methods.
 
-- [`normalize_bulks()`](https://sergejruff.github.io/QUASAR/reference/normalize_bulks.md)
+- [`quasar_normalize_bulks()`](https://sergejruff.github.io/QUASAR/reference/quasar_normalize_bulks.md)
   : Normalize reference and target bulk matrices
 
 ## Interoperability

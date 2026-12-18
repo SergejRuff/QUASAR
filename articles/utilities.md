@@ -116,11 +116,10 @@ computing, so constant vectors return a finite value rather than `NA`.
 
 ## Normalisation
 
-[`normalize_bulks()`](https://sergejruff.github.io/QUASAR/reference/normalize_bulks.md)
-selects the most variable genes shared between a reference and a target
-matrix, then applies sample-wise normalisation. It is independent of the
-method-specific `*_process()` functions and useful when preparing data
-for something else.
+`normalize_bulks()` selects the most variable genes shared between a
+reference and a target matrix, then applies sample-wise normalisation.
+It is independent of the method-specific `*_process()` functions and
+useful when preparing data for something else.
 
 ``` r
 

@@ -159,11 +159,18 @@ Original DISSECT software repository:
 
 ``` r
 if (FALSE) { # \dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
 sim <- dissect_simulate(
-  sc_data = sce,
-  celltype_col = "celltype",
-  batch_col = "batch",
-  type = "bulk"
+  sc_data = sc_ref, celltype_col = "cell_type",
+  type = "bulk", seed = 1
 )
+names(sim)
 } # }
 ```

@@ -72,3 +72,28 @@ A named list with components:
 Both simulated and real bulk matrices are filtered by variance before
 being restricted to their shared gene set. The log1p transformation is
 applied before optional per-sample scaling.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+# Independent test bulks and their known proportions.
+pbulk <- load_cov_pbulk(1)
+bulk <- pbulk$bulk_expression_profiles   # genes x samples
+truth <- pbulk$ground_truth_proportions  # samples x cell types
+
+sim <- omics_simulate(sc_data = sc_ref, celltype_col = "cell_type",
+                      random_state = 1)
+processed <- omics_process(simudata = sim, real_bulk = bulk)
+dim(processed$train_x)
+dim(processed$test_x)
+} # }
+```

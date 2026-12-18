@@ -91,3 +91,27 @@ use population statistics (\`ddof = 0\`), and map constant samples to
 exactly zero, matching sklearn's \`\_handle_zeros_in_scale\`. The
 \`"tape"\` variance filter uses \`ddof = 1\` to match
 \`pandas.DataFrame.var\`.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+# Independent test bulks and their known proportions.
+pbulk <- load_cov_pbulk(1)
+bulk <- pbulk$bulk_expression_profiles   # genes x samples
+truth <- pbulk$ground_truth_proportions  # samples x cell types
+
+sim <- scaden_sim_pb(sc_data = sc_ref, celltype_col = "cell_type", seed = 1)
+proc <- scaden_process(sim_data = sim, bulk_data = bulk, mode = "scaden")
+dim(proc$train_x)
+dim(proc$test_x)
+} # }
+```

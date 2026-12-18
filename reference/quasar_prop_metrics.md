@@ -30,10 +30,14 @@ quasar_prop_metrics(
 
   Numeric scalar. Small constant used to stabilize correlation and
   divergence calculations for nearly constant vectors and zero entries.
+  Default is 1e-12.
 
 ## Value
 
-A named list with the following components:
+A named list with the following components. Each numeric vector includes
+a final entry named `mean`, the arithmetic mean across cell types (or
+across samples for `per_sample_jsd`). Missing or undefined values are
+not removed when computing this mean.
 
 - cell_type_rmse:
 
@@ -43,7 +47,8 @@ A named list with the following components:
 - cell_type_mad:
 
   Named numeric vector of median absolute deviation (MAD) of the
-  cell-type-specific error vector across samples.
+  cell-type-specific absolute errors across samples, without a
+  consistency scaling factor.
 
 - cell_type_nmae:
 
@@ -79,7 +84,12 @@ A named list with the following components:
 
 Both inputs must be numeric matrices or coercible to numeric matrices,
 with samples in rows and cell types in columns. Only the intersecting
-samples and cell types are retained for metric calculation.
+samples and cell types are retained for metric calculation, in
+estimated-matrix order. Both matrices must have sample row names and
+cell-type column names. Use finite, nonnegative values and at least two
+shared samples. For finite Jensen-Shannon distances, each retained row
+and column must have a positive sum in both matrices; all-zero
+distributions yield undefined distances.
 
 Let \\\hat{p}\_{ic}\\ denote the estimated proportion for sample \\i\\
 and cell type \\c\\, and let \\p\_{ic}\\ denote the corresponding
@@ -92,13 +102,13 @@ For each cell type \\c\\, RMSE is calculated across all shared samples:
 \$\$ \mathrm{RMSE}\_c = \sqrt{\frac{1}{n}\sum\_{i=1}^{n}(\hat{p}\_{ic} -
 p\_{ic})^2} \$\$ where \\n\\ is the number of shared samples.
 
-**2. Median absolute deviation (MAD) of the error per cell type**
+**2. Median absolute deviation (MAD) of absolute errors per cell type**
 
-For each cell type \\c\\, the error vector is first defined as \\e\_{ic}
-= \hat{p}\_{ic} - p\_{ic}\\. The reported MAD is then: \$\$
-\mathrm{MAD}\_c = \mathrm{median}\_i\left(\left\|e\_{ic} -
+For each cell type \\c\\, the absolute error vector is first defined as
+\\e\_{ic} = \|\hat{p}\_{ic} - p\_{ic}\|\\. The reported MAD is then:
+\$\$ \mathrm{MAD}\_c = \mathrm{median}\_i\left(\left\|e\_{ic} -
 \mathrm{median}\_j(e\_{jc})\right\|\right) \$\$ This quantifies the
-spread of the cell-type-specific errors across samples.
+spread of absolute errors across samples, using a scaling factor of one.
 
 **3. Normalized mean absolute error (NMAE) per cell type**
 
@@ -129,7 +139,8 @@ the estimated and true proportions across samples: \$\$ r_c =
 
 If the estimated or true vector has near-zero standard deviation, random
 noise with standard deviation \`epsilon\` is added before correlation
-calculation to avoid undefined results for constant vectors.
+calculation. Set the random seed before calling the function for
+reproducible results when this perturbation is needed.
 
 **6. Spearman correlation per cell type**
 
@@ -155,7 +166,8 @@ The midpoint distribution is: \$\$ M_c = \frac{1}{2}(P_c^\* + Q_c^\*)
 The Kullback-Leibler divergence is computed as: \$\$ \mathrm{KL}(P
 \parallel Q) = \sum_k P_k \log\left(\frac{P_k}{Q_k}\right) \$\$ with
 \`epsilon\` added internally to both \\P\\ and \\Q\\ for numerical
-stability.
+stability. Natural logarithms are used. This smoothing occurs after
+normalization and does not resolve an all-zero input distribution.
 
 The reported Jensen-Shannon distance is: \$\$ \mathrm{JSD}\_c = \sqrt{
 \frac{1}{2}\mathrm{KL}(P_c^\* \parallel M_c) +
@@ -180,14 +192,29 @@ Sergej Ruff
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-metrics <- quasar_prop_metrics(
-  estimated_proportions = pred_mat,
-  ground_truth_proportions = truth_mat
+truth_mat <- rbind(
+  sample_1 = c(Tcell = 0.2, Bcell = 0.8),
+  sample_2 = c(Tcell = 0.5, Bcell = 0.5),
+  sample_3 = c(Tcell = 0.8, Bcell = 0.2)
 )
-
+pred_mat <- rbind(
+  sample_1 = c(Tcell = 0.3, Bcell = 0.7),
+  sample_2 = c(Tcell = 0.4, Bcell = 0.6),
+  sample_3 = c(Tcell = 0.7, Bcell = 0.3)
+)
+metrics <- quasar_prop_metrics(pred_mat, truth_mat)
+#> 
+#> [SUCCESS]: All metrics calculated!
 metrics$cell_type_rmse
+#> Tcell Bcell  mean 
+#>   0.1   0.1   0.1 
 metrics$pearson_celltype_cor
+#>     Tcell     Bcell      mean 
+#> 0.9607689 0.9607689 0.9607689 
 metrics$per_sample_jsd
-} # }
+#>   sample_1   sample_2   sample_3       mean 
+#> 0.08186441 0.07112939 0.08186441 0.07828607 
+metrics$cell_type_rmse["mean"]
+#> mean 
+#>  0.1 
 ```

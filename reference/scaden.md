@@ -140,12 +140,23 @@ output. Predictions are averaged across the three trained models in
 
 ``` r
 if (FALSE) { # \dontrun{
-fit <- scaden(
-  train_x = proc$train_x,
-  train_y = proc$train_y,
-  lr = 1e-4,
-  batch_size = 128,
-  epochs = 20
-)
+# Install once if needed:
+# pak::pak("SergejRuff/QuasarDeconData")
+library(quasar)
+library(QuasarDeconData)
+
+# Seurat reference for generating training pseudobulks.
+sc_ref <- load_cov_imm("train")
+
+# Independent test bulks and their known proportions.
+pbulk <- load_cov_pbulk(1)
+bulk <- pbulk$bulk_expression_profiles   # genes x samples
+truth <- pbulk$ground_truth_proportions  # samples x cell types
+
+sim <- scaden_sim_pb(sc_data = sc_ref, celltype_col = "cell_type", seed = 1)
+proc <- scaden_process(sim_data = sim, bulk_data = bulk, mode = "scaden")
+fit <- scaden(train_x = proc$train_x, train_y = proc$train_y, seed = 1)
+pred <- scaden_predict(fit = fit, test_x = proc$test_x)
+head(pred$average_output)
 } # }
 ```
