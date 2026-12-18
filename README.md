@@ -7,14 +7,14 @@
 
 <!-- badges: end -->
 
-We introduce our approach for *Quantifying Uncertainty in cell-type Abundance
-estimates with Source-target Adaptation and Resampling* (**QUASAR**).
-It is implemented as an R package for cell-type deconvolution of bulk
-transcriptomics data. Beyond point
-estimates, QUASAR is designed to report **confidence and prediction
-intervals** by separating *epistemic* uncertainty (model and
-training-target uncertainty) from *aleatoric* uncertainty (irreducible
-variability around a predicted composition).
+We introduce our approach for *Quantifying Uncertainty in cell-type
+Abundance estimates with Source-target Adaptation and Resampling*
+(**QUASAR**). It is implemented as an R package for cell-type
+deconvolution of bulk transcriptomics data. Beyond point estimates,
+QUASAR is designed to report **confidence and prediction intervals** by
+separating *epistemic* uncertainty (model and training-target
+uncertainty) from *aleatoric* uncertainty (irreducible variability
+around a predicted composition).
 
 The package additionally provides **native R implementations of four
 deep-learning deconvolution methods** — Scaden, TAPE, DISSECT, and
@@ -25,10 +25,29 @@ directly with `Seurat` and `SingleCellExperiment` objects, so that the
 entire deconvolution workflow can stay inside the R/Bioconductor
 ecosystem.
 
+## Workflow overview
+
+<figure>
+<img src="man/figures/quasar_overview.png"
+alt="QUASAR workflow from annotated single-cell data and simulated bulk mixtures through domain adaptation, ensemble training, and bootstrap retraining to cell-type proportion estimates with confidence and prediction intervals." />
+<figcaption aria-hidden="true">QUASAR workflow from annotated
+single-cell data and simulated bulk mixtures through domain adaptation,
+ensemble training, and bootstrap retraining to cell-type proportion
+estimates with confidence and prediction intervals.</figcaption>
+</figure>
+
+**QUASAR workflow.** (A) Annotated single-cell data provide simulated
+bulk mixtures and known cell-type proportions. (B) Composition-aware
+domain adaptation combines real and simulated bulk data with a Dirichlet
+predictor. (C-D) Deep ensembles and late-stage bootstrap retraining
+quantify uncertainty. (E) QUASAR returns cell-type proportion estimates
+with confidence and prediction intervals for the target bulk samples.
+
 ## Authors
 
 Sergej Ruff<sup>1</sup>, Whitney Tam<sup>1</sup>, Cynthia
-Bullerjahn<sup>1</sup>, Andreas Beineke<sup>2</sup>, Klaus Jung<sup>1</sup>
+Bullerjahn<sup>1</sup>, Andreas Beineke<sup>2</sup>, Klaus
+Jung<sup>1</sup>
 
 <sup>1</sup> Institute of Animal Genomics, University of Veterinary
 Medicine Hannover, Foundation, Germany\
@@ -552,9 +571,9 @@ quasar_h5adexporter(
 ## QUASAR
 
 > Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., & Jung, K. (2026).
-> QUASAR: Uncertainty-aware deep learning for cell-type deconvolution with
-> confidence and prediction interval estimation. *bioRxiv* [Preprint].
-> [https://doi.org/10.64898/2026.12.18.775067](https://doi.org/10.64898/2026.12.18.775067)
+> QUASAR: Uncertainty-aware deep learning for cell-type deconvolution
+> with confidence and prediction interval estimation. *bioRxiv*
+> \[Preprint\]. <https://doi.org/10.64898/2026.12.18.775067>
 
 ## Deep-learning methods implemented in R
 
@@ -582,12 +601,15 @@ Original software repositories:
 
 ## How to cite
 
-If you use **QUASAR** itself, cite the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067).
+If you use **QUASAR** itself, cite the [QUASAR
+preprint](https://doi.org/10.64898/2026.12.18.775067).
 
 If you use one of the **R implementations of Scaden, TAPE, DISSECT, or
-OmicsTweezer** provided in this package, please cite **both** the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067) (for the R implementation) **and** the original publication of the
-method (for the method itself). The R ports reproduce the predictions,
-predictive performance, and model-run variability of the original Python
+OmicsTweezer** provided in this package, please cite **both** the
+[QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067) (for the R
+implementation) **and** the original publication of the method (for the
+method itself). The R ports reproduce the predictions, predictive
+performance, and model-run variability of the original Python
 implementations, but the methods themselves are the work of their
 original authors.
 

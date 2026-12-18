@@ -13,6 +13,12 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
+# Workflow overview
+
+```{r workflow-fig, echo = FALSE, eval = TRUE, out.width = "100%", fig.alt = "QUASAR workflow: simulated bulk generation, domain adaptation, Dirichlet prediction, ensembles, bootstrap retraining, and proportion estimates with uncertainty intervals.", fig.cap = "QUASAR workflow. (A) Annotated single-cell data provide simulated bulk mixtures and known cell-type proportions. (B) Composition-aware domain adaptation combines real and simulated bulk data with a Dirichlet predictor. (C-D) Deep ensembles and late-stage bootstrap retraining quantify uncertainty. (E) QUASAR returns cell-type proportion estimates with confidence and prediction intervals for the target bulk samples."}
+knitr::include_graphics("../man/figures/quasar_overview.png")
+```
+
 # Deconvolution with uncertainty intervals
 
 QUASAR estimates cell-type proportions from bulk expression and returns
