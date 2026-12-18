@@ -87,11 +87,36 @@
 <p>We introduce our approach for <em>Quantifying Uncertainty in cell-type Abundance estimates with Source-target Adaptation and Resampling</em> (<strong>QUASAR</strong>). It is implemented as an R package for cell-type deconvolution of bulk transcriptomics data. Beyond point estimates, QUASAR is designed to report <strong>confidence and prediction intervals</strong> by separating <em>epistemic</em> uncertainty (model and training-target uncertainty) from <em>aleatoric</em> uncertainty (irreducible variability around a predicted composition).</p>
 <p>The package additionally provides <strong>native R implementations of four deep-learning deconvolution methods</strong> — Scaden, TAPE, DISSECT, and OmicsTweezer — which are otherwise only available in Python. These implementations are written in <a href="https://torch.mlverse.org/" class="external-link"><code>torch</code> for R</a>, support GPU acceleration, and work directly with <code>Seurat</code> and <code>SingleCellExperiment</code> objects, so that the entire deconvolution workflow can stay inside the R/Bioconductor ecosystem.</p>
 <div class="section level2">
+<h2 id="contents">Contents<a class="anchor" aria-label="anchor" href="#contents"></a>
+</h2>
+<ul>
+<li>
+<strong>Getting started:</strong> <a href="#workflow-overview">Workflow overview</a> · <a href="#authors">Authors</a> · <a href="#installation">Installation</a> · <a href="#example-data">Example data</a>
+</li>
+<li>
+<strong>Methods:</strong> <a href="#quasar-method">QUASAR</a> · <a href="#simulating-pseudo-bulk-data-with-quasar">Pseudo-bulk simulation</a> · <a href="#scaden">Scaden</a> · <a href="#tape">TAPE</a> · <a href="#dissect">DISSECT</a> · <a href="#omicstweezer">OmicsTweezer</a>
+</li>
+<li>
+<strong>Evaluation:</strong> <a href="#evaluating-predictions">Evaluating predictions</a> · <a href="#interval-calibration">Interval calibration</a> · <a href="#proportions-by-condition">Proportions by condition</a>
+</li>
+<li>
+<strong>Data workflows:</strong> <a href="#working-with-real-bulk-datasets">Real bulk datasets</a> · <a href="#interoperability">Interoperability</a>
+</li>
+<li>
+<strong>References and credits:</strong> <a href="#references">References</a> · <a href="#how-to-cite">How to cite</a> · <a href="#data-sources">Data sources</a> · <a href="#acknowledgements">Acknowledgements</a>
+</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="workflow-overview">Workflow overview<a class="anchor" aria-label="anchor" href="#workflow-overview"></a>
 </h2>
-<figure><img src="reference/figures/quasar_overview.png" alt="QUASAR workflow from annotated single-cell data and simulated bulk mixtures through domain adaptation, ensemble training, and bootstrap retraining to cell-type proportion estimates with confidence and prediction intervals."><figcaption aria-hidden="true">
-QUASAR workflow from annotated single-cell data and simulated bulk mixtures through domain adaptation, ensemble training, and bootstrap retraining to cell-type proportion estimates with confidence and prediction intervals.
-</figcaption></figure><p><strong>QUASAR workflow.</strong> (A) Annotated single-cell data provide simulated bulk mixtures and known cell-type proportions. (B) Composition-aware domain adaptation combines real and simulated bulk data with a Dirichlet predictor. (C-D) Deep ensembles and late-stage bootstrap retraining quantify uncertainty. (E) QUASAR returns cell-type proportion estimates with confidence and prediction intervals for the target bulk samples.</p>
+<p><img src="reference/figures/quasar_overview.png" width="100%" alt="Overview of QUASAR."></p>
+<p><strong>Overview of QUASAR.</strong></p>
+<p><strong>A</strong> Pseudobulks with known cell-type proportions are generated from a single-cell reference for training.</p>
+<p><strong>B</strong> QUASAR mixes real bulk (<em>X</em><sub>i</sub><sup>tar</sup>) and pseudobulk (<em>X</em><sub>i</sub><sup>pb</sup>) expression profiles to generate source-dominant (<em>X</em><sub>i</sub><sup>sd</sup>) and target-dominant (<em>X</em><sub>i</sub><sup>td</sup>) mixtures. The model prediction of the target profile is combined with the known pseudobulk ground truth to define the expected composition of each mixture. The model is trained on labeled pseudobulks using a supervised Dirichlet loss (<em>L</em><sub>sup</sub>), which optimizes the Dirichlet distribution parameters underlying the predicted mean cell-type proportions and their aleatoric variance. A dual consistency loss (<em>L</em><sub>cons</sub>) matches predicted and expected mixture compositions, while a latent feature alignment loss (<em>L</em><sub>align</sub>) aligns adjacent representations along the pseudobulk-source-dominant-target-dominant-real-bulk path.</p>
+<p><strong>C</strong> <em>M</em> models are trained independently, with the ensemble mean providing the proportion estimate and between-model variance capturing model-fitting uncertainty.</p>
+<p><strong>D</strong> Each model is checkpointed at a late training stage. Parametric bootstrap samples are generated by sampling pseudobulk proportions, and training continues from the checkpoint using the resampled proportions as targets. The number of late-stage models matches the ensemble size.</p>
+<p><strong>E</strong> At inference, QUASAR returns mean cell-type proportion estimates together with confidence and prediction intervals for each target bulk sample.</p>
 </div>
 <div class="section level2">
 <h2 id="authors">Authors<a class="anchor" aria-label="anchor" href="#authors"></a>
@@ -138,6 +163,7 @@ QUASAR workflow from annotated single-cell data and simulated bulk mixtures thro
 <blockquote>
 <p>The chunks in this README are not evaluated when the file is rendered, since training the models takes minutes to hours depending on hardware. The step counts and epochs in the ported-method examples are reduced for demonstration; the QUASAR example uses its defaults.</p>
 </blockquote>
+<p><a id="quasar-method"></a></p>
 </div>
 <div class="section level2">
 <h2 id="quasar">QUASAR<a class="anchor" aria-label="anchor" href="#quasar"></a>
