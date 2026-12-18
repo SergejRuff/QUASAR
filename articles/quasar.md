@@ -224,7 +224,7 @@ quasar_shap_top(fit, top = 10)
 
 ## Reference
 
-Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., Altenbuchinger, M., &
-Jung, K. (YEAR). Uncertainty aware deep learning for cell type
-deconvolution with confidence and prediction interval estimation.
-*Journal*, volume(issue), pages.
+Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., & Jung, K. (YEAR).
+Uncertainty aware deep learning for cell type deconvolution with
+confidence and prediction interval estimation. *Journal*, volume(issue),
+pages.

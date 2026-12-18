@@ -19,15 +19,13 @@ ecosystem.
 
 ## Authors
 
-Sergej Ruff¹, Whitney Tam¹, Cynthia Bullerjahn¹, Andreas Beineke²,
-Michael Altenbuchinger³, Klaus Jung¹
+Sergej Ruff¹, Whitney Tam¹, Cynthia Bullerjahn¹, Andreas Beineke², Klaus
+Jung¹
 
 ¹ Institute of Animal Genomics, University of Veterinary Medicine
 Hannover, Foundation, Germany  
 ² Department of Pathology, University of Veterinary Medicine Hannover,
-Foundation, Germany  
-³ Department of Medical Bioinformatics, University Medical Center
-Göttingen, Germany
+Foundation, Germany
 
 **Maintainer:** Sergej Ruff (<sergej.ruff@tiho-hannover.de>). Sergej
 Ruff is also responsible for the design and implementation of QUASAR and
@@ -572,10 +570,10 @@ quasar_h5adexporter(
 
 *Placeholder — to be replaced upon publication.*
 
-> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., Altenbuchinger, M., &
-> Jung, K. (YEAR). Uncertainty aware deep learning for cell type
-> deconvolution with confidence and prediction interval estimation.
-> *Journal*, volume(issue), pages. <doi:XX.XXXX/XXXXXX>
+> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., & Jung, K. (YEAR).
+> Uncertainty aware deep learning for cell type deconvolution with
+> confidence and prediction interval estimation. *Journal*,
+> volume(issue), pages. <doi:XX.XXXX/XXXXXX>
 
 ## Deep-learning methods implemented in R
 
