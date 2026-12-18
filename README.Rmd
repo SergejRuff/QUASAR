@@ -35,15 +35,12 @@ stay inside the R/Bioconductor ecosystem.
 ## Authors
 
 Sergej Ruff<sup>1</sup>, Whitney Tam<sup>1</sup>, Cynthia
-Bullerjahn<sup>1</sup>, Andreas Beineke<sup>2</sup>, Michael
-Altenbuchinger<sup>3</sup>, Klaus Jung<sup>1</sup>
+Bullerjahn<sup>1</sup>, Andreas Beineke<sup>2</sup>, Klaus Jung<sup>1</sup>
 
 <sup>1</sup> Institute of Animal Genomics, University of Veterinary Medicine
 Hannover, Foundation, Germany  
 <sup>2</sup> Department of Pathology, University of Veterinary Medicine
-Hannover, Foundation, Germany  
-<sup>3</sup> Department of Medical Bioinformatics, University Medical Center
-Göttingen, Germany
+Hannover, Foundation, Germany
 
 **Maintainer:** Sergej Ruff (<sergej.ruff@tiho-hannover.de>). Sergej Ruff is
 also responsible for the design and implementation of QUASAR and for the native
@@ -551,7 +548,7 @@ quasar_h5adexporter(
 
 *Placeholder — to be replaced upon publication.*
 
-> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., Altenbuchinger, M., & Jung, K.
+> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., & Jung, K.
 > (YEAR). Uncertainty aware deep learning for cell type deconvolution with
 > confidence and prediction interval estimation. *Journal*, volume(issue),
 > pages. doi:XX.XXXX/XXXXXX
