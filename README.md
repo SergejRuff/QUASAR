@@ -7,9 +7,10 @@
 
 <!-- badges: end -->
 
-**QUASAR** (*Quantifying Uncertainty in cell-type Abundance estimates
-with Source-target Adaptation and Resampling*) is an R package for
-cell-type deconvolution of bulk transcriptomics data. Beyond point
+We introduce our approach for *Quantifying Uncertainty in cell-type Abundance
+estimates with Source-target Adaptation and Resampling* (**QUASAR**).
+It is implemented as an R package for cell-type deconvolution of bulk
+transcriptomics data. Beyond point
 estimates, QUASAR is designed to report **confidence and prediction
 intervals** by separating *epistemic* uncertainty (model and
 training-target uncertainty) from *aleatoric* uncertainty (irreducible
