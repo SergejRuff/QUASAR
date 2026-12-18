@@ -44,7 +44,7 @@ Klaus Jung (<klaus.jung@tiho-hannover.de>)
 
 ## Installation
 
-Install the development version of QUASAR from
+QUASAR is distributed exclusively through GitHub. Install it from
 [GitHub](https://github.com/SergejRuff/QUASAR):
 
 ``` r
@@ -551,12 +551,10 @@ quasar_h5adexporter(
 
 ## QUASAR
 
-*Placeholder — to be replaced upon publication.*
-
-> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., &
-> Jung, K. (YEAR). Uncertainty aware deep learning for cell type
-> deconvolution with confidence and prediction interval estimation.
-> *Journal*, volume(issue), pages. <doi:XX.XXXX/XXXXXX>
+> Ruff, S., Tam, W., Bullerjahn, C., Beineke, A., & Jung, K. (2026).
+> QUASAR: Uncertainty-aware deep learning for cell-type deconvolution with
+> confidence and prediction interval estimation. *bioRxiv* [Preprint].
+> [https://doi.org/10.64898/2026.12.18.775067](https://doi.org/10.64898/2026.12.18.775067)
 
 ## Deep-learning methods implemented in R
 
@@ -584,11 +582,10 @@ Original software repositories:
 
 ## How to cite
 
-If you use **QUASAR** itself, cite the QUASAR paper.
+If you use **QUASAR** itself, cite the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067).
 
 If you use one of the **R implementations of Scaden, TAPE, DISSECT, or
-OmicsTweezer** provided in this package, please cite **both** the QUASAR
-paper (for the R implementation) **and** the original publication of the
+OmicsTweezer** provided in this package, please cite **both** the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067) (for the R implementation) **and** the original publication of the
 method (for the method itself). The R ports reproduce the predictions,
 predictive performance, and model-run variability of the original Python
 implementations, but the methods themselves are the work of their
@@ -597,12 +594,12 @@ original authors.
 Example for a study using the R implementation of TAPE:
 
 > Cell-type proportions were estimated with TAPE (Chen et al., 2022) as
-> implemented in the R package QUASAR (Ruff et al., YEAR).
+> implemented in the R package QUASAR (Ruff et al., 2026).
 
 Example for a study using QUASAR together with several R
 implementations:
 
-> Deconvolution was performed with QUASAR (Ruff et al., YEAR) and
+> Deconvolution was performed with QUASAR (Ruff et al., 2026) and
 > benchmarked against the R implementations of Scaden (Menden et al.,
 > 2020), TAPE (Chen et al., 2022), DISSECT (Khatri et al., 2024), and
 > OmicsTweezer (Yang et al., 2025) provided by the same package.

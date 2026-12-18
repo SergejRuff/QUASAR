@@ -146,4 +146,4 @@ Yang, X., Zhao, F., Ren, T., Chen, C., Byrne, K. T., Danilov, A. V., ... &
 Xia, Z. (2025). OmicsTweezer: A distribution-independent cell deconvolution
 model for multi-omics data. *Cell Genomics*, 5(9).
 
-If you use this implementation, cite both the QUASAR paper and Yang et al.
+If you use this implementation, cite both the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067) and Yang et al.

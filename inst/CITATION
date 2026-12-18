@@ -1,0 +1,16 @@
+bibentry(
+  bibtype = "Article",
+  title = "{QUASAR}: Uncertainty-aware deep learning for cell-type deconvolution with confidence and prediction interval estimation",
+  author = c(
+    person("Sergej", "Ruff"),
+    person("Whitney", "Tam"),
+    person("Cynthia", "Bullerjahn"),
+    person("Andreas", "Beineke"),
+    person("Klaus", "Jung")
+  ),
+  year = "2026",
+  journal = "bioRxiv",
+  note = "Preprint",
+  doi = "10.64898/2026.12.18.775067",
+  url = "https://www.biorxiv.org/content/10.64898/2026.12.18.775067v1"
+)

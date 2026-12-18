@@ -157,4 +157,4 @@ Chan, T.-F., & Li, Y. (2022). Deep autoencoder for interpretable
 tissue-adaptive deconvolution and cell-type-specific gene analysis. *Nature
 Communications*, 13(1), 6735.
 
-If you use this implementation, cite both the QUASAR paper and Chen et al.
+If you use this implementation, cite both the [QUASAR preprint](https://doi.org/10.64898/2026.12.18.775067) and Chen et al.
