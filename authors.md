@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/SergejRuff/QUASAR/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/SergejRuff/QUASAR/blob/v1.0.0/inst/CITATION)
 
 Ruff S, Tam W, Bullerjahn C, Beineke A, Jung K (2026). “QUASAR:
 Uncertainty-aware deep learning for cell-type deconvolution with
