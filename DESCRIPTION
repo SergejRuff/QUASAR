@@ -1,7 +1,7 @@
 Package: quasar
 Type: Package
 Title: Cell deconvolution and uncertainty quantififcation via QUASAR
-Version: 0.1.0
+Version: 1.0.0
 Authors@R: 
     c(
     person("Sergej","Ruff", email = "serijnh@gmail.com", role = c("aut", "cre"),
